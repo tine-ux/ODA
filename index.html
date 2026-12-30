@@ -51,7 +51,7 @@ a{color:var(--red)}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-w
 @media(max-width:480px){#steps button{font-size:15px;padding-inline:2px}}
 #steps button[aria-current]{border-color:var(--red);color:var(--red)}
 main{padding-block:28px 60px}main section{display:grid;gap:20px}
-.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}.head>div:first-child{max-width:62ch;display:grid;gap:6px}.row button{white-space:nowrap}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}.head>div:first-child{max-width:62ch;display:grid;gap:6px}.row button{white-space:nowrap;flex:none}
 .msg{background:var(--butter);color:#2d2200;border-radius:12px;padding:12px 16px}.msg a{color:inherit}
 </style>
 <nav class="in" aria-label="Steg"><div id="steps"></div></nav>
@@ -82,6 +82,7 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:760px){.three{grid-template-columns:1fr}}
 .zone{border:1.5px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start}
 .shoot{display:grid;place-items:center;text-align:center;min-height:120px;border-radius:12px;background:var(--soft);cursor:pointer;font-weight:700;position:relative;padding:12px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.snap{background:var(--red);color:var(--onred)}@media(pointer:fine){.snap{display:none}.shots{grid-template-columns:1fr}}
 .shoot input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.shoot:focus-within{outline:3px solid var(--red)}.shoot svg{width:46px}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.thumbs button{padding:0;border:0;position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.thumbs i{position:absolute;right:3px;top:3px;background:var(--bg);border-radius:50%;width:26px;line-height:26px;font-style:normal}
 .zone-in{display:grid;gap:12px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:4px 12px;background:var(--soft);border-color:transparent;text-align:left}
@@ -248,6 +249,8 @@ const art=(()=>{
 })();
 const CAM=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>`;
 
+const PICS=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/><circle cx="16" cy="8.5" r="1.4"/></svg>`;
+
 /* ---------- Uke og lagring ---------- */
 const monday=(d,add=0)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7+add*7);
 const isoWeek=m=>{const t=new Date(m.getFullYear(),m.getMonth(),m.getDate()+3),y=t.getFullYear(),j=monday(new Date(y,0,4));return[y,1+Math.round((monday(t)-j)/6048e5)]};
@@ -300,7 +303,7 @@ function drawDishes(){
   const q=$("q").value.trim().toLowerCase();
   const l=[SURPRISE,...all()].filter(d=>!q||(d.name+" "+d.ing).toLowerCase().includes(q));
   $("dishes").innerHTML=l.map(d=>`<div class="card"><button class="pick" data-dish="${esc(d.id)}"><span class="plate">${pic(d.id)}</span><span><h3>${esc(d.name)}</h3><small>${esc(d.ing)}</small></span></button>${d.id==="overrask"?"":`<label class="cam" title="Bruk eget bilde">${CAM}<span class="sr">Eget bilde av ${esc(d.name)}</span><input class="sr" type="file" accept="image/*" data-photo="${esc(d.id)}"></label>`}</div>`).join("")||`<p>Ingen retter passer til søket. Du kan legge til en egen rett under.</p>`}
-$("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3><label class="shoot"><span>${CAM}<br>Ta eller velg bilder</span><input id="shot-${z}" type="file" accept="image/*" multiple data-shot="${z}" aria-label="Bilder av ${n.toLowerCase()}"></label><div id="z-${z}" class="zone-in"></div>
+$("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3><div class="shots"><label class="shoot snap"><span>${CAM}<br>Ta bilde</span><input id="snap-${z}" type="file" accept="image/*" capture="environment" data-shot="${z}" aria-label="Ta bilde av ${n.toLowerCase()}"></label><label class="shoot"><span>${PICS}<br>Velg bilder</span><input id="shot-${z}" type="file" accept="image/*" multiple data-shot="${z}" aria-label="Velg bilder av ${n.toLowerCase()}"></label></div><div id="z-${z}" class="zone-in"></div>
     <form class="row" data-add="${z}" style="flex-wrap:nowrap"><input id="add-${z}" aria-label="Legg til vare i ${n.toLowerCase()}" placeholder="Legg til vare" maxlength="80"><button>Legg til</button></form></div>`).join("");
 function drawZones(){
   const n=ZONES.reduce((s,[z])=>s+shots[z].length,0);$("read").disabled=busy||!n;$("read").textContent=n?`Les ${n} ${n===1?"bilde":"bilder"}`:"Les bildene";
