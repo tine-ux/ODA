@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Ukens middager</title>
+<meta name="claude:search" content="Ukens middager er en middagsplanlegger for familien. Du velger retter til hver dag i uka, tar bilder av kjøleskap, fryser og matskuff, får handleliste og oppskrifter, og legger varene i handlekurven i nettbutikken. Tallerkener på en blårutete duk viser uka. Ukesmeny, meal planner, handleliste.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1a2e);--ink:light-dark(#14233d,#eef3fb);--mut:light-dark(#53617a,#a9b7cf);--line:light-dark(#d5ddea,#2b3c59);--soft:light-dark(#eef3fc,#17263f);--cloth:light-dark(#fff,#132747);--check:light-dark(#2f66d04d,#5b8ff040);--red:light-dark(#c9301c,#ff8370);--onred:light-dark(#fff,#2a0903);--butter:#ffd766}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto;padding-inline:16px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,48px);line-height:1.05}h2{font-size:clamp(25px,3.4vw,34px);line-height:1.1}h3{font-size:19px;line-height:1.25}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:6px 14px}
+input,select{font-size:16px;width:100%}button{cursor:pointer;font-weight:500}
+button.go{background:var(--red);color:var(--onred);border-color:transparent;font-weight:700;padding-inline:20px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+a{color:var(--red)}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#cloth{background-color:var(--cloth);background-image:linear-gradient(90deg,var(--check) 50%,transparent 50%),linear-gradient(var(--check) 50%,transparent 50%);background-size:44px 44px;padding-block:22px 26px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;background:var(--bg);border-radius:14px;padding:14px 18px;margin-bottom:18px}
+.top button{padding-inline:12px}#wk{font-weight:700;min-width:9.5em;text-align:center}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.day{position:relative;text-align:center}
+.day>.pick{display:block;width:100%;border:0;background:none;padding:0;border-radius:16px}
+.day svg,.day img.dish{width:100%;aspect-ratio:1;display:block;border-radius:50%;filter:drop-shadow(0 5px 4px #0a1c3d40)}
+.day img.dish,.card img.dish{object-fit:cover;border:7px solid #fff}
+.lab{display:block;background:var(--bg);border-radius:10px;padding:5px 6px;margin-top:8px;line-height:1.2;font-size:15px;border:2px solid transparent;overflow-wrap:break-word;hyphens:auto}
+.lab b{display:block}.on .lab{border-color:var(--red)}
+.day .x{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;line-height:1}
+@media(max-width:760px){#week{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding:4px 16px 8px;scroll-padding:16px}.day{flex:0 0 122px;scroll-snap-align:start}}
+</style>
+<header id="cloth"><div class="in">
+  <div class="top"><h1>Ukens middager</h1>
+    <div class="row"><button id="prev" aria-label="Forrige uke">←</button><span id="wk"></span><button id="next" aria-label="Neste uke">→</button></div></div>
+  <div id="week"></div>
+</div></header>
+
+<style>
+#steps{display:grid;grid-template-columns:repeat(4,auto);border-bottom:1.5px solid var(--line)}
+#steps button{border:0;border-radius:0;border-bottom:5px solid transparent;padding:12px 4px;font-weight:700}
+@media(max-width:480px){#steps button{font-size:15px;padding-inline:2px}}
+#steps button[aria-current]{border-color:var(--red);color:var(--red)}
+main{padding-block:28px 60px}main section{display:grid;gap:20px}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end}.head>div:first-child{max-width:62ch;display:grid;gap:6px}.row button{white-space:nowrap}
+.msg{background:var(--butter);color:#2d2200;border-radius:12px;padding:12px 16px}.msg a{color:inherit}
+</style>
+<nav class="in" aria-label="Steg"><div id="steps"></div></nav>
+<main class="in">
+
+<style>
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding-block:10px;border-bottom:1.5px solid var(--line)}
+#dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:22px 16px}
+.card{position:relative;display:flex;flex-direction:column}
+.card>.pick{flex:1;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.card svg,.card img.dish{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:none}
+.plate{background:var(--soft);border-radius:18px;padding:10px;display:block}.card>.pick:hover .plate{background:var(--butter)}
+.card small{font-size:14px;font-weight:400;color:var(--mut);line-height:1.35;display:block}
+.cam{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;background:var(--bg);display:grid;place-items:center;cursor:pointer;border:1.5px solid var(--line)}
+.cam svg{width:22px;height:22px}.cam:focus-within{outline:3px solid var(--red)}
+details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700}
+.form{display:grid;gap:10px;padding-bottom:14px;max-width:560px}
+</style>
+<section id="s0">
+  <div class="head"><div><h2>Velg middager</h2><p class="mut">Trykk på en dag på duken, og så på retten du vil ha. Du kan la dager stå tomme.</p></div>
+  <div class="row"><button id="fill">Overrask meg resten av uka</button><button class="go" data-go="1">Videre til bilder</button></div></div>
+  <div class="bar"><b id="target"></b><label><span class="sr">Søk i retter</span><input id="q" type="search" placeholder="Søk i retter eller ingredienser"></label></div>
+  <div id="dishes"></div>
+  <details><summary>Legg til en egen rett</summary><form class="form" id="own"><label>Navn<input id="ownName" required maxlength="60"></label><label>Ingredienser, med komma mellom<input id="ownIng" required maxlength="400"></label><button class="go">Legg til</button></form></details>
+</section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:760px){.three{grid-template-columns:1fr}}
+.zone{border:1.5px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start}
+.shoot{display:grid;place-items:center;text-align:center;min-height:120px;border-radius:12px;background:var(--soft);cursor:pointer;font-weight:700;position:relative;padding:12px}
+.shoot input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.shoot:focus-within{outline:3px solid var(--red)}.shoot svg{width:46px}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.thumbs button{padding:0;border:0;position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.thumbs i{position:absolute;right:3px;top:3px;background:var(--bg);border-radius:50%;width:26px;line-height:26px;font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:4px 12px;background:var(--soft);border-color:transparent;text-align:left}
+</style>
+<section id="s1" hidden>
+  <div class="head"><div><h2>Hva har dere hjemme?</h2><p class="mut">Ta bilder av kjøleskapet, fryseren og matskuffen. Bildene brukes bare til å lese hva som er der, og lagres ikke.</p></div>
+  <div class="row"><button class="go" id="read">Les bildene</button><button data-go="2">Videre til handleliste</button></div></div>
+  <div id="m1"></div><div class="three" id="zones"></div>
+</section>
+
+<style>
+.list{border-top:1.5px solid var(--line)}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}
+.it input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--red)}.it.off b{text-decoration:line-through;opacity:.6}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.stack2{display:grid;gap:12px}.stack2 ul,.stack2 ol{margin:0 0 12px;padding-left:22px}
+</style>
+<section id="s2" hidden>
+  <div class="head"><div><h2>Handleliste og oppskrifter</h2><p class="mut">Mengdene regnes ut for alle som spiser, og det dere har hjemme trekkes fra.</p></div>
+  <div class="row"><button class="go" id="make">Lag handleliste</button><button data-go="3">Videre til Oda</button></div></div>
+  <label style="max-width:460px">Hvem spiser?<input id="who" maxlength="120"></label>
+  <div id="m2"></div><div class="two" id="plan"></div>
+</section>
+
+<style>
+.prod{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:12px}
+.prod .sel{grid-column:1/-1}.qty{display:flex;align-items:center;gap:4px}.qty button{width:44px;padding:0;font-size:20px}.qty b{min-width:1.6em;text-align:center}
+.pr{font-weight:700;min-width:5.5em;text-align:right;font-variant-numeric:tabular-nums}
+.sum{background:var(--soft);border-radius:18px;padding:20px;display:grid;gap:12px;position:sticky;top:12px}.sum strong{font-size:40px;line-height:1}
+.sum table{width:100%;border-collapse:collapse;font-size:16px}.sum td{padding:3px 0;vertical-align:top}.sum td+td{text-align:right;white-space:nowrap;padding-left:12px}
+.shop{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:860px){.shop{grid-template-columns:1fr}.sum{position:static}}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:90vw}
+</style>
+<section id="s3" hidden>
+  <div class="head"><div><h2>Legg varene i Oda</h2><p class="mut">Først ser du forslag til varer og priser. Ingenting legges i handlekurven før du trykker på knappen, og du betaler selv hos Oda.</p></div>
+  <div class="row"><button class="go" id="find">Finn varer hos Oda</button><button id="copy">Kopier handlelisten</button></div></div>
+  <div id="m3"></div><div id="shop"></div>
+  <p class="mut">Appen fungerer med Oda, men er ikke laget av Oda.</p>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+/* ---------- Rettene fra Middager.xlsx ---------- */
+const DISHES = [
+["spagetti-kjottdeig","Spagetti med kjøttdeig","Spagetti, kjøttdeig, Dolmio glass original, parmesan"],
+["spagetti-kjottboller","Spagetti med kjøttboller","Spagetti, italienske kjøttboller, Dolmio glass med hvitløk, parmesan"],
+["pasta-pesto","Pasta med pesto","Pasta, basilikumpesto på glass, parmesan"],
+["sopp-pasta","Sopp-pasta","Pasta, sjampinjong, løk, hvitløk, fløte, smør, parmesan"],
+["lasagne","Lasagne","Toro lasagnepakke, hvitløksbrød"],
+["carbonara","Pasta carbonara","Spagetti, Toro carbonarapose, bacon/skinkebiter, parmesan"],
+["mac-cheese","Mac and cheese","Makaroni, cheddar"],
+["pastasalat","Pastasalat","Pastaskruer, skinke eller kylling, paprika, agurk, cherrytomater, mais, rødløk, majones eller dressing, salt, pepper"],
+["biff","Biff","Biff (indrefilet/entrecôte), smør, salt, pepper, poteter, bearnaisesaus, grønnsaker"],
+["pizza","Pizza","Pizzabunn, hvit/rød pizzasaus, sjampinjong, revet ost, pepperoni, trøffelsalami, rødløk"],
+["medisterkaker","Medisterkaker","Medisterkaker, poteter, surkål eller rødkål, brun saus, tyttebær"],
+["fish-chips","Fish and chips","Fish&Crisp pakke, pommes frites, brokkoli"],
+["taco","Taco","Tacolefser/-skjell, kjøttdeig, salat, tomat, agurk, mais, revet ost, rømme, syltet rødløk, nacho, avokado, lime, chili"],
+["quesadilla","Quesadilla","Tortillalefser, revet ost, kylling/kjøttdeig, rødløk, rømme, salsa, avokado, lime, chili"],
+["nachos","Nachos","Tortillachips, kjøttdeig eller kylling, revet ost, salsa, rømme, avokado, lime, chili"],
+["kyllingvinger","Kyllingvinger","Kyllingvinger, pommes frites"],
+["tomatsuppe","Tomatsuppe","Toro tomatsuppe, egg, hvitløksbrød"],
+["tandoori","Tandoori chicken","Kyllingfilet, crème fraîche, Toro tandoor boks, naanbrød"],
+["bakt-potet","Bakt potet","Bakepoteter, smør, rømme, revet ost, skinkebiter, hvitløkssmør, mais"],
+["fiskegrateng","Fiskegrateng","Fiskegrateng, poteter, brokkoli"],
+["pannekaker","Pannekaker","Toro pannekakepose"],
+["kyllingwrap","Wraps med kylling","Tortillalefser, kyllingfilet, salat, tomat, agurk, mais, revet ost"],
+["kyllinglar","Kyllinglår","Kyllinglår, pommes frites"],
+["gnocchi","Gnocchi","Gnocchi, smør, hvitløk, salvie eller tomatsaus, spinat, parmesan, salt, pepper"],
+["hamburger","Hamburger","Hamburgerbrød, hamburger, hamburgerost, salat, agurk, tomat, syltet rødløk, hamburgerdressing"],
+["lammekoteletter","Lammekoteletter","Lammekoteletter, poteter, brokkoli"],
+["scampi-pasta","Pasta med scampi","Pasta, scampi, hvitløk, chili, olivenolje, smør, hvitvin, persille, sitron, salt, pepper"],
+["nudler","Nudler","Nudler"],
+["makaroniform","Makaroniform","Makaroni, falukorv, brokkoli, fløte, revet ost"],
+["pulled-pork","Pulled pork i pita","Pulled pork pakke, pitabrød, salat, agurk"],
+].map(([id,name,ing])=>({id,name,ing}));
+const SURPRISE={id:"overrask",name:"Overrask meg",ing:"Claude finner på en rett ut fra det dere har hjemme"};
+const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
+const ZONES=[["fridge","Kjøleskap"],["freezer","Fryser"],["pantry","Matskuff"]];
+const STORE="Oda"; // må være helt likt navnet på koblingen i Claude
+
+const $=i=>document.getElementById(i);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const arr=v=>Array.isArray(v)?v:[];
+const kr=n=>n.toLocaleString("nb-NO",{minimumFractionDigits:2,maximumFractionDigits:2})+" kr";
+const num=s=>{const m=String(s??"").replace(/\s/g,"").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
+
+/* ---------- Tegnede tallerkener ---------- */
+const art=(()=>{
+  let r; const seed=s=>{let h=9;for(const c of s)h=Math.imul(h^c.charCodeAt(0),387420489);r=()=>{h=Math.imul(h^h>>>15,1597334677)+7;return((h^h>>>13)>>>0)/4294967296}};
+  const at=R=>{const a=r()*6.283,d=Math.sqrt(r())*R;return[100+Math.cos(a)*d,100+Math.sin(a)*d]};
+  const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+  const C=(x,y,R,f,o="")=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}" fill="${f}" ${o}/>`;
+  const G=(x,y,a,s)=>`<g transform="translate(${x} ${y}) rotate(${a})">${s}</g>`;
+  const noodles=(c,d,n=16)=>C(100,100,58,d)+rep(n,i=>{const R=12+i*2.9,a=r()*360;return`<circle cx="${100+r()*6-3}" cy="${100+r()*6-3}" r="${R}" fill="none" stroke="${i%3?c:d}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${R*3.6} ${R*.8}" transform="rotate(${a} 100 100)"/>`});
+  const bits=(n,R,f)=>rep(n,()=>{const[x,y]=at(R);return G(x.toFixed(1),y.toFixed(1),Math.round(r()*360),f())});
+  const blob=(R,c)=>{const p=Array.from({length:9},(_,i)=>{const a=i/9*6.283,q=R*(.84+r()*.26);return[100+Math.cos(a)*q,100+Math.sin(a)*q]});const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s="M"+m(p[8],p[0]);p.forEach((q,i)=>s+=`Q${q} ${m(q,p[(i+1)%9])}`);return`<path d="${s}Z" fill="${c}"/>`};
+  const tube=c=>()=>`<rect x="-11" y="-4.5" width="22" height="9" rx="4" fill="${c}"/><path d="M-8-1.5H8" stroke="#fff8" stroke-width="2"/>`;
+  const mac=c=>()=>`<path d="M-8 4A8 8 0 0 1 8 4" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round"/><path d="M-6 0A7 7 0 0 1 5-1" fill="none" stroke="#fff8" stroke-width="1.6"/>`;
+  const leaf=(c="#3f8f3a",s=1)=>()=>`<path transform="scale(${s})" d="M-11 0Q0-10 11 0Q0 10-11 0Z" fill="${c}"/><path d="M-8 0H8" stroke="#ffffff66" stroke-width="1.2"/>`;
+  const ball=()=>`<circle r="12" cy="2" fill="#4d2414"/><circle r="12" fill="#7a3d22"/><ellipse cx="-4" cy="-4" rx="4" ry="2.6" fill="#a4603d"/>`;
+  const crumb=(c,s=4)=>()=>`<circle r="${s}" fill="${c}"/><circle cx="-1" cy="-1" r="${s*.4}" fill="#ffffff55"/>`;
+  const shred=c=>()=>`<path d="M-6 0Q0-3 6 1" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const shroom=()=>`<path d="M-11 0A11 10 0 0 1 11 0Q8 4 4 3V10H-4V3Q-8 4-11 0Z" fill="#e8d5b5" stroke="#a98257" stroke-width="2"/>`;
+  const cube=c=>()=>`<rect x="-6" y="-5" width="12" height="10" rx="2" fill="${c}"/><path d="M-4-2H4" stroke="#ffffff77" stroke-width="2"/>`;
+  const tom=(R=9)=>()=>`<circle r="${R}" fill="#d93522"/><circle r="${R*.7}" fill="#f0705a"/><path d="M0-${R*.6}V${R*.6}M-${R*.6} 0H${R*.6}" stroke="#d93522" stroke-width="2"/>`;
+  const cuk=()=>`<circle r="9" fill="#3f8f3a"/><circle r="7" fill="#cfeaa9"/><circle r="3" fill="#a9d47c"/>`;
+  const onion=()=>`<circle r="9" fill="none" stroke="#a8386f" stroke-width="2.6"/><circle r="5" fill="none" stroke="#d487ad" stroke-width="2"/>`;
+  const fries=(x,y,n=13)=>G(x,y,0,rep(n,()=>G((r()*46-23).toFixed(1),(r()*40-20).toFixed(1),Math.round(r()*180),`<rect x="-19" y="-3.5" width="38" height="8" rx="2" fill="#d99a1f"/><rect x="-19" y="-4" width="38" height="6" rx="2" fill="#ffcf4d"/>`)));
+  const broc=(x,y,s=1)=>G(x,y,0,`<g transform="scale(${s})"><path d="M-5 4H5L8 22H-8Z" fill="#9ccc65"/>${[[-12,0,10],[12,0,10],[0,-9,12],[-5,3,9],[7,4,8]].map(([a,b,c],i)=>C(a,b,c,i%2?"#2f7a34":"#3f9142")).join("")}</g>`);
+  const spud=(x,y,a=0)=>G(x,y,a,`<ellipse cy="3" rx="19" ry="15" fill="#cfa044"/><ellipse rx="19" ry="15" fill="#f5d67d"/><ellipse cx="-6" cy="-5" rx="6" ry="3" fill="#fff0bd"/>`);
+  const drum=(x,y,a,s=1)=>G(x,y,a,`<g transform="scale(${s})"><path d="M20-3L46-5a6 6 0 1 1 3 7a6 6 0 1 1-5 5L20 6Z" fill="#fff3df" stroke="#dbc4a0" stroke-width="1.5"/><path d="M30 0C24 20-8 28-25 12C-40-4-22-28-2-24C14-22 26-12 30 0Z" fill="#a85318"/><path d="M22-3C14 9-8 14-22 4C-30-8-16-21-2-19C10-17 18-11 22-3Z" fill="#d17a2b"/><path d="M-16-7Q-7-15 3-13" stroke="#f3b168" stroke-width="4" fill="none" stroke-linecap="round"/></g>`);
+  const steak=(x,y,a)=>G(x,y,a,`<path d="M-40 2C-42-22-14-30 8-24S42-14 38 8S14 30-8 26S-38 22-40 2Z" fill="#5a2415"/><path d="M-36 0C-37-19-13-26 7-21S37-13 34 5S12 24-8 21S-35 17-36 0Z" fill="#8c3f26"/><path d="M-22-14L-10 17M-6-19L8 19M12-18L23 10" stroke="#4b1c10" stroke-width="5" stroke-linecap="round"/>`);
+  const chop=(x,y,a)=>G(x,y,a,`<path d="M14 6Q38 10 50-14" stroke="#fff3df" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse rx="25" ry="20" fill="#f0c9a5"/><ellipse cx="-1" rx="20" ry="15" fill="#8a3a28"/><path d="M-10-7L-4 9M2-10L8 7" stroke="#5a2015" stroke-width="4" stroke-linecap="round"/>`);
+  const shrimp=()=>`<path d="M-11 7A12 12 0 1 1 9 9" fill="none" stroke="#ef7b4d" stroke-width="9" stroke-linecap="round"/><path d="M-13-3L-8-3M-6-13L-3-8M6-13L4-8M13-3L8-3" stroke="#ffc4a3" stroke-width="2.6"/><path d="M9 9L17 13L14 5Z" fill="#c9502a"/>`;
+  const tray=(f,s)=>`<rect x="30" y="50" width="140" height="106" rx="18" fill="#1d4fa8"/><rect x="30" y="46" width="140" height="106" rx="18" fill="#3f78dc"/><rect x="39" y="55" width="122" height="88" rx="11" fill="${f}"/>${s}`;
+  const dip=(x,y,c,d)=>C(x,y,19,"#fff")+C(x,y,15,c)+`<path d="M${x-8} ${y}Q${x} ${y-9} ${x+8} ${y}" stroke="${d}" stroke-width="3" fill="none"/>`;
+  const bread=(x,y,a)=>G(x,y,a,`<ellipse rx="24" ry="13" fill="#b97526"/><ellipse rx="20" ry="9.5" fill="#f7dc97"/><path d="M-12-2L-6 2M-1-3L4 2M9-2L13 1" stroke="#5c9a35" stroke-width="2.4"/>`);
+  const taco=(x,y,a)=>G(x,y,a,`${rep(7,i=>C(-27+i*9,-5-(i%2)*4,8,["#5fae45","#d93522","#7cc05a","#7a3d22"][i%4]))}<path d="M-36 0A36 34 0 0 0 36 0Z" fill="#e0a02a"/><path d="M-30 3A30 27 0 0 0 30 3Z" fill="#ffd061"/>`);
+  const wedge=(x,y,a)=>G(x,y,a,`<path d="M0-34L27 18Q0 32-27 18Z" fill="#d79b45"/><path d="M0-26L22 15Q0 26-22 15Z" fill="#f7dc9d"/><path d="M-6-4L-3 4M6 2L4 11M-10 10L-5 14" stroke="#b36b23" stroke-width="4" stroke-linecap="round"/><path d="M-27 18Q0 32 27 18" stroke="#ffb41f" stroke-width="5" fill="none"/>`);
+  const wrap=(x,y,a)=>G(x,y,a,`<rect x="-46" y="-17" width="84" height="36" rx="14" fill="#cf9b55"/><rect x="-46" y="-19" width="84" height="35" rx="14" fill="#f6e0b1"/><ellipse cx="36" cy="-1" rx="10" ry="17" fill="#4f9d3e"/>${C(35,-8,5,"#d93522")+C(38,2,5,"#fff0d2")+C(34,9,4,"#ffc93d")}<path d="M-32-9H-20M-14 6H-2M2-10H14" stroke="#c98d43" stroke-width="4" stroke-linecap="round"/>`);
+  const parm=()=>bits(16,42,shred("#fff4cf")), basil=()=>G(100,96,-30,leaf("#2f8a37",1.3)())+G(108,106,50,leaf("#48a84a",1.2)());
+  const bolo=()=>blob(34,"#a82a17")+bits(26,28,crumb("#6b2c18",4.5));
+  const F={
+    "spagetti-kjottdeig":()=>noodles("#ffd873","#e2ab3c")+bolo()+parm()+basil(),
+    "spagetti-kjottboller":()=>noodles("#ffd873","#e2ab3c")+blob(38,"#c33019")+G(84,88,0,ball())+G(114,84,0,ball())+G(100,110,0,ball())+G(126,108,0,ball())+G(78,114,0,ball())+basil(),
+    "pasta-pesto":()=>blob(56,"#7fae3a")+bits(44,48,tube("#dfd06a"))+bits(26,46,crumb("#3f8f3a",3))+parm()+basil(),
+    "sopp-pasta":()=>blob(58,"#f0dcae")+bits(38,48,tube("#f7d683"))+bits(9,42,shroom)+bits(12,46,crumb("#4c9a3f",2.4)),
+    lasagne:()=>tray("#e9a02f",bits(9,1,()=>"")+rep(5,i=>`<path d="M39 ${66+i*16}Q100 ${58+i*16} 161 ${66+i*16}" stroke="${i%2?"#c8371f":"#ffd777"}" stroke-width="7" fill="none"/>`)+G(100,100,0,rep(12,()=>C(r()*96-48,r()*62-31,5+r()*5,r()>.5?"#a9531b":"#fff0b8")))+G(100,100,20,leaf()())),
+    carbonara:()=>noodles("#ffe59a","#ecc35e")+bits(20,42,cube("#d8604f"))+C(100,98,14,"#fff6dd")+C(100,98,9,"#ffab1f")+parm(),
+    "mac-cheese":()=>blob(58,"#f39a13")+bits(52,48,mac("#ffc02e")),
+    pastasalat:()=>blob(56,"#f6e3ae")+bits(24,46,()=>`<path d="M-11-3L-5 4L1-4L7 4L12-3" stroke="#f0c65a" stroke-width="6" fill="none" stroke-linejoin="round"/>`)+bits(8,46,tom(7))+bits(7,44,cuk)+bits(8,46,cube("#ef9a9a"))+bits(18,48,crumb("#ffcf33",3))+bits(4,40,onion),
+    biff:()=>steak(82,84,-12)+spud(136,92)+spud(130,120,30)+broc(88,134,.9)+broc(116,140,.8)+dip(142,60,"#ffe28a","#8ab04a"),
+    pizza:()=>C(100,103,68,"#a8661f")+C(100,100,68,"#dd9a44")+C(100,100,59,"#cf3a1d")+C(100,100,56,"#ffce5c")+bits(12,45,()=>C(0,0,9,"#c5301f")+C(-2,-2,3,"#e8614c"))+bits(6,44,shroom)+bits(6,44,onion)+[0,45,90,135].map(a=>`<path d="M100 32V168" stroke="#b97a2c" stroke-width="2" transform="rotate(${a} 100 100)"/>`).join(""),
+    medisterkaker:()=>[[76,76],[108,70],[90,102]].map(([x,y])=>`<ellipse cx="${x}" cy="${y+3}" rx="20" ry="17" fill="#4d2a14"/><ellipse cx="${x}" cy="${y}" rx="20" ry="17" fill="#9a5b30"/><ellipse cx="${x-5}" cy="${y-5}" rx="8" ry="4" fill="#c4844f"/>`).join("")+spud(138,92)+spud(134,118,20)+G(88,136,0,rep(20,()=>G(r()*44-22,r()*22-11,r()*180,shred("#9a2f73")())))+G(122,142,0,rep(9,()=>C(r()*18-9,r()*14-7,4,"#c81e2e"))),
+    "fish-chips":()=>fries(120,82,16)+G(80,108,-35,`<path d="M-42 0Q-20-24 18-15Q42-10 40 2Q36 18 6 18Q-26 20-42 0Z" fill="#b8731f"/><path d="M-37-2Q-18-20 16-12Q36-8 35 0Q30 12 6 13Q-24 15-37-2Z" fill="#e9a63f"/>`)+broc(126,130,.95)+dip(66,64,"#fffbe9","#8ab04a"),
+    taco:()=>taco(82,66,-8)+taco(116,102,6)+taco(78,134,-6),
+    quesadilla:()=>wedge(74,84,-50)+wedge(124,78,40)+wedge(82,130,-130)+dip(130,132,"#d5402a","#ffb199")+dip(98,104,"#8dbb4c","#dff0b4"),
+    nachos:()=>bits(24,46,()=>`<path d="M0-16L15 11H-15Z" fill="#d78f22"/><path d="M0-12L11 9H-11Z" fill="#ffcb55"/>`)+bits(16,40,crumb("#74371f",5))+bits(20,42,shred("#ffa51f"))+bits(8,40,tom(6))+C(100,92,13,"#fff")+G(122,112,20,leaf("#8dbb4c",1.1)()),
+    kyllingvinger:()=>fries(128,80,14)+drum(78,74,200,.72)+drum(86,106,170,.72)+drum(112,134,20,.72),
+    tomatsuppe:()=>C(100,100,70,"#c9d6ea")+C(100,100,62,"#d63a1c")+`<path d="M60 88Q82 62 112 74T142 104Q132 134 98 132" stroke="#f28a5e" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="88" cy="104" rx="20" ry="15" fill="#fff"/><circle cx="88" cy="104" r="8.5" fill="#ffb224"/><ellipse cx="118" cy="98" rx="18" ry="14" fill="#fff"/><circle cx="118" cy="98" r="8" fill="#ffb224"/>`+basil()+bread(152,150,-40),
+    tandoori:()=>blob(48,"#e4672a")+bits(10,34,()=>`<rect x="-13" y="-10" width="26" height="20" rx="7" fill="#a63812"/><rect x="-11" y="-9" width="22" height="13" rx="6" fill="#db6426"/>`)+`<path d="M74 92Q96 76 126 98" stroke="#fff4e3" stroke-width="6" fill="none" stroke-linecap="round"/>`+bits(8,38,leaf("#3f8f3a",.6))+G(142,140,-30,`<ellipse rx="34" ry="20" fill="#d59d4e"/><ellipse rx="30" ry="16" fill="#f7dfac"/>${C(-10,-2,4,"#b87329")+C(9,4,5,"#b87329")+C(13,-6,3,"#b87329")}`),
+    "bakt-potet":()=>G(100,100,-18,`<ellipse cy="5" rx="60" ry="41" fill="#6d4318"/><ellipse rx="60" ry="40" fill="#a86c2c"/><path d="M-46 0Q0-32 46 0Q0 32-46 0Z" fill="#ffeaa3"/>`)+bits(12,18,shred("#ffa51f"))+C(100,97,14,"#fff")+bits(10,24,cube("#e07a72"))+bits(16,26,crumb("#ffcf33",3))+bits(10,24,crumb("#3f8f3a",2.4)),
+    fiskegrateng:()=>tray("#f6cf6d",G(100,100,0,rep(26,()=>G(r()*100-50,r()*66-33,r()*180,shred("#c9852a")())))+G(100,100,0,rep(10,()=>C(r()*96-48,r()*60-30,5+r()*5,"#fff1c2"))))+broc(64,150,.75)+spud(140,152),
+    pannekaker:()=>[[104,106],[97,101],[102,95]].map(([x,y],i)=>C(x,y+4,55,"#a8661f")+C(x,y,55,"#efb95d")+C(x,y,47,"#f8d489")).join("")+bits(9,36,crumb("#d99a3d",5))+`<path d="M72 92Q90 70 110 88T132 104Q116 124 92 112Z" fill="#b3173d"/>`+bits(7,18,crumb("#2f3f8f",6)),
+    kyllingwrap:()=>wrap(98,74,-8)+wrap(102,124,172),
+    kyllinglar:()=>fries(126,76,14)+drum(82,88,150,1)+drum(110,130,10,.95),
+    gnocchi:()=>blob(56,"#d64a27")+bits(24,44,()=>`<ellipse rx="12" ry="8.5" cy="2" fill="#d1a14b"/><ellipse rx="12" ry="8" fill="#fae3a4"/><path d="M-5-4V4M0-5V5M5-4V4" stroke="#dcb060" stroke-width="1.8"/>`)+bits(10,42,leaf("#2f7d36",.9))+parm(),
+    hamburger:()=>fries(140,66,9)+`<path d="M46 92Q48 42 98 42T150 92Z" fill="#c67a28"/><path d="M53 86Q58 48 98 48Q124 48 136 66Q112 56 84 62Q62 68 53 86Z" fill="#eaa74a"/>${rep(9,i=>G(66+i*8.5,58+(i%3)*8,30*i,`<ellipse rx="3.6" ry="2" fill="#fff3d0"/>`))}<path d="M42 92H154Q158 104 144 102Q134 112 122 102Q110 112 98 102Q86 112 74 102Q62 112 54 102Q38 104 42 92Z" fill="#5fae45"/><rect x="48" y="101" width="100" height="8" rx="4" fill="#d93522"/><path d="M46 109H150L132 124L116 110Z" fill="#ffc02e"/><rect x="46" y="112" width="104" height="17" rx="8" fill="#5e2c18"/><path d="M48 131H148V138Q148 152 132 152H64Q48 152 48 138Z" fill="#d18a35"/>`,
+    lammekoteletter:()=>chop(74,78,-10)+chop(82,122,8)+spud(138,86)+spud(142,112,20)+broc(118,142,.9),
+    "scampi-pasta":()=>noodles("#ffe08a","#e6b64c")+G(82,84,-20,shrimp())+G(118,82,40,shrimp())+G(100,112,160,shrimp())+G(134,112,90,shrimp())+G(70,116,220,shrimp())+bits(12,44,crumb("#d8261a",2.6))+bits(14,46,leaf("#3f8f3a",.5)),
+    nudler:()=>C(100,100,70,"#1f3f7a")+C(100,100,62,"#c47a2a")+noodles("#ffe19a","#dda544",14)+C(84,92,15,"#fff")+C(84,92,8,"#ffb224")+bits(12,42,()=>`<circle r="5" fill="none" stroke="#4fa53f" stroke-width="3"/>`)+`<path d="M108 30L178 134M120 24L188 126" stroke="#8c3b1c" stroke-width="6" stroke-linecap="round"/>`,
+    makaroniform:()=>tray("#f7c65a",G(100,100,0,rep(30,()=>G(r()*102-51,r()*68-34,r()*360,mac("#ffdc80")()))+rep(8,()=>G(r()*94-47,r()*56-28,0,C(0,0,9,"#b8452f")+C(0,-1,7,"#e07a62"))))+broc(66,82,.55)+broc(128,112,.55)+broc(104,76,.5)),
+    "pulled-pork":()=>[[76,82,-12],[122,118,-12]].map(([x,y,a])=>G(x,y,a,rep(7,i=>G(-26+i*9,-8,i*50,leaf("#5fae45",1)()))+rep(16,()=>G(r()*56-28,-4-r()*10,r()*180,`<path d="M-8 0Q0-4 8 1" stroke="${r()>.5?"#8a3d1f":"#b8653a"}" stroke-width="5" stroke-linecap="round" fill="none"/>`))+`<path d="M-40-4Q0 6 40-4Q38 34 0 35Q-38 34-40-4Z" fill="#c99550"/><path d="M-36 0Q0 9 36 0Q33 29 0 30Q-33 29-36 0Z" fill="#f5ddab"/>`)).join("")+G(136,66,0,cuk())+G(66,136,0,cuk()),
+    overrask:()=>`<ellipse cx="100" cy="134" rx="72" ry="11" fill="#7d8ca6"/><path d="M36 130A64 62 0 0 1 164 130Z" fill="#b7c4d9"/><path d="M46 124A54 52 0 0 1 104 74Q70 92 66 124Z" fill="#eef3fb"/><path d="M36 130H164" stroke="#7d8ca6" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="60" r="9" fill="#c9301c"/>`,
+  };
+  const cache={};
+  return id=>{
+    if(cache[id])return cache[id]; seed(id||"tom");
+    const f=F[id]||(id?()=>blob(50,"#e9b44c")+bits(12,42,cube("#c8502e"))+bits(12,42,leaf())+bits(10,42,tom(7)):null);
+    return cache[id]=`<svg viewBox="0 0 200 200" aria-hidden="true">${C(100,100,97,"#dfe6f1")+C(100,98,96,"#fff")+C(100,98,76,"#edf1f8")+C(100,99,74,"#fff")}${f?f():`<path d="M100 84V116M84 100H116" stroke="#8b9ab3" stroke-width="7" stroke-linecap="round"/>`}</svg>`;
+  };
+})();
+const CAM=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>`;
+
+/* ---------- Uke og lagring ---------- */
+const monday=(d,add=0)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7+add*7);
+const isoWeek=m=>{const t=new Date(m.getFullYear(),m.getMonth(),m.getDate()+3),y=t.getFullYear(),j=monday(new Date(y,0,4));return[y,1+Math.round((monday(t)-j)/6048e5)]};
+const dayDate=i=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
+const short=d=>d.toLocaleDateString("nb-NO",{day:"numeric",month:"short"});
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const blank=()=>({t:0,days:{},stock:{fridge:[],freezer:[],pantry:[]},who:"4 personer: 2 voksne og 2 barn",plan:null});
+
+let mon=monday(new Date(),1), key, S=blank(), sel=0, step=0, busy=false;
+let extra=read("middag-retter",{});            // egne retter og egne bilder
+let shots={fridge:[],freezer:[],pantry:[]};    // bilder, bare i minnet
+let shop=null;                                 // varer og handlekurv, bare i minnet
+let db=null, ask=null, mcp=null, assets=null, imgMax=0, ready=false, unsub=null, timer=0;
+
+const all=()=>[...DISHES,...Object.entries(extra).filter(([,v])=>v.name).map(([id,v])=>({id,name:v.name,ing:v.ing}))];
+const dish=id=>id==="overrask"?SURPRISE:all().find(d=>d.id===id);
+const pic=id=>{const p=extra[id]?.photo;return p&&(/^data:image\//.test(p)||/^[\w-]+$/.test(p))?`<img class="dish" alt="" src="${p.startsWith("data:")?esc(p):"/_blob/"+p}">`:art(id)};
+
+function save(){S.t=Date.now();write(key,S);clearTimeout(timer);const k=key,doc=JSON.parse(JSON.stringify(S));
+  if(ready)timer=setTimeout(()=>db.doc("weeks/"+k.slice(7)).set(doc).catch(()=>toast("Fikk ikke lagret i skyen. Uka er lagret på denne enheten.")),500)}
+function openWeek(){
+  clearTimeout(timer);const[y,w]=isoWeek(mon);key="middag-"+y+"-W"+String(w).padStart(2,"0");
+  S={...blank(),who:read("middag-hvem",blank().who),...read(key,{})};shop=null;sel=nextFree(0);follow();draw()}
+function follow(){
+  unsub?.();unsub=null;ready=false;if(!db)return;const k=key;
+  unsub=db.doc("weeks/"+k.slice(7)).onSnapshot(s=>{
+    if(k!==key)return;const d=s.exists?s.data():null;
+    if(d&&d.t>S.t&&!busy){S={...blank(),...JSON.parse(JSON.stringify(d))};write(key,S);draw()}
+    if(!s.metadata?.fromCache){const first=!ready;ready=true;if(first&&S.t>(d?.t||0)){db.doc("weeks/"+k.slice(7)).set(JSON.parse(JSON.stringify(S))).catch(()=>{})}}
+  },()=>{ready=false})}
+const nextFree=f=>{for(let i=0;i<7;i++){const d=(f+i)%7;if(!S.days[d])return d}return f%7};
+const sig=()=>JSON.stringify([S.days,S.stock,S.who]);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+const msg=(i,html)=>{$("m"+i).innerHTML=html?`<p class="msg" role="status">${html}</p>`:""};
+
+/* ---------- Visning ---------- */
+function draw(){drawWeek();drawSteps();[drawDishes,drawZones,drawPlan,drawShop][step]()}
+function drawWeek(){
+  $("wk").textContent="Uke "+isoWeek(mon)[1]+", "+short(mon);
+  const old=$("week").scrollLeft;
+  $("week").innerHTML=DAYS.map((n,i)=>{const id=S.days[i],d=dish(id),p=id==="overrask"&&S.plan?.sig===sig()&&S.plan.dinners.find(x=>+x.day===i);
+    return`<div class="day ${i===sel&&!step?"on":""}"><button class="pick" data-day="${i}" aria-pressed="${i===sel}">${id?pic(id):art("")}<span class="lab"><b>${n} ${dayDate(i).getDate()}.</b>${esc(p?p.name:d?d.name:"Ikke valgt")}</span></button>${id?`<button class="x" data-clear="${i}" aria-label="Fjern middag ${n}">×</button>`:""}</div>`}).join("");
+  $("week").scrollLeft=old}
+function drawSteps(){
+  $("steps").innerHTML=["Middager","Bilder","Handleliste","Oda"].map((n,i)=>`<button data-go="${i}" ${i===step?"aria-current=step":""}>${n}</button>`).join("");
+  for(let i=0;i<4;i++)$("s"+i).hidden=i!==step}
+function drawDishes(){
+  $("target").textContent="Velger for "+DAYS[sel].toLowerCase()+" "+short(dayDate(sel));
+  const q=$("q").value.trim().toLowerCase();
+  const l=[SURPRISE,...all()].filter(d=>!q||(d.name+" "+d.ing).toLowerCase().includes(q));
+  $("dishes").innerHTML=l.map(d=>`<div class="card"><button class="pick" data-dish="${esc(d.id)}"><span class="plate">${pic(d.id)}</span><span><h3>${esc(d.name)}</h3><small>${esc(d.ing)}</small></span></button>${d.id==="overrask"?"":`<label class="cam" title="Bruk eget bilde">${CAM}<span class="sr">Eget bilde av ${esc(d.name)}</span><input class="sr" type="file" accept="image/*" data-photo="${esc(d.id)}"></label>`}</div>`).join("")||`<p>Ingen retter passer til søket. Du kan legge til en egen rett under.</p>`}
+function drawZones(){
+  $("read").hidden=!imgMax;$("read").disabled=busy;
+  $("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3>${imgMax?`<label class="shoot"><span>${CAM}<br>Ta eller velg bilder</span><input type="file" accept="image/*" multiple data-shot="${z}" aria-label="Bilder av ${n.toLowerCase()}"></label>`:""}
+    ${shots[z].length?`<div class="thumbs">${shots[z].map((s,i)=>`<button data-unshot="${z}:${i}" aria-label="Fjern bilde ${i+1}"><img src="${s.url}" alt=""><i>×</i></button>`).join("")}</div>`:""}
+    ${S.stock[z].length?`<div class="chips">${S.stock[z].map((s,i)=>`<button data-unstock="${z}:${i}" aria-label="Fjern ${esc(s.name)}">${esc(s.name)}${s.amount?", "+esc(s.amount):""} ×</button>`).join("")}</div>`:`<p class="mut">Ingen varer lagt inn ennå.</p>`}
+    <form class="row" data-add="${z}" style="flex-wrap:nowrap"><input id="add-${z}" aria-label="Legg til vare i ${n.toLowerCase()}" placeholder="Legg til vare" maxlength="80"><button>Legg til</button></form></div>`).join("")}
+function drawPlan(){
+  const P=S.plan,n=Object.keys(S.days).length;$("make").disabled=busy||!n;if(document.activeElement!==$("who"))$("who").value=S.who;
+  if(!P){$("plan").innerHTML=`<p>${n?"Trykk på «Lag handleliste», så lages listen for "+n+(n===1?" middag.":" middager."):"Velg minst én middag først."}</p>`;return}
+  const left=P.shopping.filter(x=>!x.done).length;
+  $("plan").innerHTML=`<div class="stack2"><h3>${left} varer å handle</h3>${P.sig!==sig()?`<p class="msg">Uka er endret siden listen ble laget. Lag handlelisten på nytt.</p>`:""}
+   <div class="list">${P.shopping.map((x,i)=>`<label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b><br><span class="mut">${esc(arr(x.for).join(", "))}</span></span><span>${esc(x.amount)}</span></label>`).join("")}</div>
+   <p class="mut">Kryss av det dere ikke trenger å kjøpe.</p>
+   <form class="row" id="addItem" style="flex-wrap:nowrap"><input id="newItem" aria-label="Legg til vare" placeholder="Legg til vare, f.eks. melk 2 l" maxlength="80"><button>Legg til</button></form>
+   ${P.have.length?`<details><summary>Brukes fra det dere har (${P.have.length})</summary><ul>${P.have.map(x=>`<li>${esc(x.name)}${x.amount?", "+esc(x.amount):""}</li>`).join("")}</ul></details>`:""}</div>
+   <div class="stack2"><h3>Middagene</h3>${P.dinners.map(d=>`<details><summary>${esc(DAYS[d.day]||"")}: ${esc(d.name)}${d.minutes?`, ${esc(d.minutes)} min`:""}</summary><ul>${arr(d.ingredients).map(x=>`<li>${esc(x.amount)} ${esc(x.name)}</li>`).join("")}</ul>${arr(d.steps).length?`<ol>${d.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}${d.thaw?`<p><b>Ta ut av fryseren om morgenen:</b> ${esc(d.thaw)}</p>`:""}</details>`).join("")}
+   ${arr(P.tips).map(t=>`<p class="msg">${esc(t)}</p>`).join("")}</div>`}
+
+const items=()=>arr(S.plan?.shopping).filter(x=>!x.done);
+const odaLink=q=>"https://oda.com/no/search/products/?q="+encodeURIComponent(q);
+function drawShop(){
+  $("find").hidden=!mcp;$("find").disabled=busy||!items().length;$("copy").disabled=!items().length;
+  if(!items().length){$("shop").innerHTML=`<p>Lag handlelisten først, så finner vi varene her.</p>`;return}
+  if(!shop){
+    if(!mcp)msg(3,"Handlekurven kan bare fylles når appen er åpnet i Claude. Her kan du kopiere listen eller søke opp varene én og én.");
+    $("shop").innerHTML=`<div class="list">${items().map(x=>`<div class="prod"><span><b>${esc(x.name)}</b> <span class="mut">${esc(x.amount)}</span></span><a target="_blank" rel="noopener" href="${esc(odaLink(x.search||x.name))}">Søk hos Oda</a></div>`).join("")}</div>`;return}
+  const L=shop.lines,sum=L.reduce((s,l)=>s+(l.pid?l.qty*num(prod(l).price):0),0),n=L.reduce((s,l)=>s+(l.pid?l.qty:0),0),c=shop.cart;
+  $("shop").innerHTML=`<div class="shop"><div class="list">${L.map((l,i)=>{const p=prod(l);return`<div class="prod"><span><b>${esc(l.name)}</b> <span class="mut">trenger ${esc(l.need||"ukjent mengde")}</span></span>
+    ${p?`<span class="qty"><button data-q="${i}:-1" aria-label="Færre ${esc(l.name)}">−</button><b>${l.qty}</b><button data-q="${i}:1" aria-label="Flere ${esc(l.name)}">+</button></span><span class="pr">${kr(l.qty*num(p.price))}</span>`:`<span></span><span></span>`}
+    <div class="sel">${l.cands.length?`<select id="p${i}" data-p="${i}" aria-label="Vare for ${esc(l.name)}"><option value="">Ikke kjøp denne</option>${l.cands.map(k=>`<option value="${esc(k.id)}" ${k.id===l.pid?"selected":""} ${ok(k)?"":"disabled"}>${esc(k.name)}, ${kr(num(k.price))}${k.previously_bought?" (kjøpt før)":""}${ok(k)?"":" (utsolgt)"}</option>`).join("")}</select>`:`Fant ingen vare. <a target="_blank" rel="noopener" href="${esc(odaLink(l.name))}">Søk hos Oda</a>`}
+    <p class="mut">${p?esc(p.description)+" · "+esc(p.unit_price)+" "+esc(p.unit_name)+(/^https:\/\//.test(p.url||"")?` · <a target="_blank" rel="noopener" href="${esc(p.url)}">Se varen</a>`:""):""}${l.why?" "+esc(l.why):""}${p&&inCart(p.id)?` <b>Ligger allerede i kurven: ${inCart(p.id)}.</b>`:""}</p></div></div>`}).join("")}</div>
+   <aside class="sum">${shop.done?`<h3>${esc(shop.done.title)}</h3>${shop.done.rows.length?`<table>${shop.done.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.res)}</td></tr>`).join("")}</table>`:""}`:`<h3>Forslag, ikke lagt til ennå</h3><strong>${kr(sum)}</strong><span>${n} varer før rabatt, pant og levering</span><button class="go" id="add" ${busy||!n?"disabled":""}>Legg ${n} varer i handlekurven</button>`}
+   ${c?`<h3>Handlekurven hos Oda nå</h3><table>${[["Varer",c.product_quantity_count],["Delsum",c.total_breakdown?.subtotal],["Rabatter",c.total_breakdown?.product_discounts],["Kupong",c.total_breakdown?.coupon_discount],["Pant",c.total_breakdown?.bottle_deposit],["Emballasje",c.total_breakdown?.packaging],["Tillegg",c.total_breakdown?.surcharge],["Levering",c.total_breakdown?.delivery_fee],["Totalt",c.total_gross_amount]].filter(r=>r[1]!=null&&(num(r[1])||r[0]==="Totalt"||r[0]==="Varer")).map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>${arr(c.validation_messages).map(m=>`<p class="msg">${esc(m)}</p>`).join("")}${/^https:\/\//.test(c.url||"")?`<a target="_blank" rel="noopener" href="${esc(c.url)}">Åpne handlekurven og betal hos Oda</a>`:""}<p class="mut">Ingenting er bestilt før du har fullført hos Oda.</p>`:""}</aside></div>`}
+const ok=p=>p.availability?.is_available!==false;
+const prod=l=>l.cands.find(k=>k.id===l.pid);
+const cartQty=c=>{const m={};for(const g of arr(c?.groups))for(const it of arr(g.items)){const id=it.product?.id;if(id!=null)m[id]=(m[id]||0)+Number(it.quantity||0)}return m};
+const inCart=id=>cartQty(shop?.cart)[id]||0;
+
+/* ---------- Claude og Oda ---------- */
+const aiErr=e=>({not_granted:"Du må gi appen lov til å bruke Claude for å få dette til.",rate_limited:"Claude er brukt mye akkurat nå. Vent litt og prøv igjen.",image_rejected:"Et av bildene kunne ikke leses. Fjern det og prøv igjen.",invalid_json:"Svaret ble ikke komplett. Prøv igjen, gjerne med færre middager.",session_expired:"Du må logge inn i Claude på nytt.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen."}[e?.code]||"Noe gikk galt hos Claude. Prøv igjen.");
+const odaErr=e=>({needs_reauth:"Du må logge inn på Oda igjen. Gå til koblinger i innstillingene i Claude og koble til Oda på nytt.",server_not_connected:"Oda er ikke koblet til. Legg til en kobling i innstillingene i Claude med navnet <b>Oda</b> og adressen <b>https://oda.com/mcp</b>, og logg inn hos Oda. Kom så tilbake hit.",not_in_manifest:"Appen har ikke fått lov til å bruke Oda. Last siden på nytt og godkjenn koblingen.",consent_required:"Appen har ikke fått lov til å bruke Oda. Trykk på knappen igjen og godkjenn.",approval_required:"Du må godkjenne at appen bruker Oda. Trykk på knappen igjen.",blocked_by_policy:"Denne Oda-funksjonen er slått av for kontoen din.",selection_required:"Du har flere koblinger som heter Oda. Velg én av dem.",server_unavailable:"Oda svarer ikke akkurat nå. Prøv igjen om litt.",rate_limited:"For mange forespørsler til Oda. Vent litt og prøv igjen.",tool_error:"Oda svarte med en feil: "+esc(String(e?.message||"").slice(0,200))}[e?.code]||"Fikk ikke kontakt med Oda. Prøv igjen.");
+const oda=async(tool,input)=>{const r=await mcp.callTool(STORE,tool,input);let p=r.payload;if(typeof p==="string")try{p=JSON.parse(p)}catch{}return p};
+async function run(i,text,f){if(busy)return;busy=true;msg(i,esc(text));draw();try{await f()}finally{busy=false;draw()}}
+
+const shrink=(file,max=1400)=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
+
+const readPhotos=()=>run(1,"Claude ser på bildene. Det kan ta opptil et minutt.",async()=>{
+  const pics=ZONES.flatMap(([z,n])=>shots[z].map(s=>({z,n,b:s.blob})));
+  if(!pics.length)return msg(1,"Legg til minst ett bilde først.");
+  if(pics.length>imgMax)return msg(1,"Du kan sende "+imgMax+" bilder om gangen. Fjern noen og prøv igjen.");
+  try{
+    const out=await ask.json(`Bildene viser matvarer hjemme hos en familie. Bilde for bilde er stedene: ${pics.map((p,i)=>i+1+"="+p.z).join(", ")} (fridge=kjøleskap, freezer=fryser, pantry=matskuff).
+List matvarene du tydelig ser. Ikke gjett på innhold du ikke kan se. Anslå mengde når det går, for eksempel "ca. halv pose" eller "6 stk". Ta hver vare med én gang selv om den er på flere bilder. Skriv på norsk bokmål.
+Svar bare med JSON: {"fridge":[{"name":"Rømme","amount":"1 beger"}],"freezer":[],"pantry":[]}`,{images:pics.map(p=>p.b),cache:false});
+    let n=0;for(const[z]of ZONES){if(!shots[z].length)continue;const seen=arr(out?.[z]).filter(x=>x?.name).map(x=>({name:String(x.name),amount:String(x.amount??"")}));n+=seen.length;
+      const own=S.stock[z].filter(x=>x.own&&!seen.some(s=>s.name.toLowerCase()===x.name.toLowerCase()));S.stock[z]=[...seen,...own]}
+    save();msg(1,`Fant ${n} varer. Se over listene, trykk på en vare for å fjerne den, og legg til det som mangler.`)
+  }catch(e){msg(1,aiErr(e))}});
+
+function simplePlan(){ // uten Claude: ingrediensene rett fra middagslisten
+  const m=new Map,have=[],stock=ZONES.flatMap(([z])=>S.stock[z]),dinners=[];
+  for(const[i,id]of Object.entries(S.days)){let d=dish(id);if(!d)continue;
+    if(id==="overrask"){const free=DISHES.filter(x=>!Object.values(S.days).includes(x.id)&&!dinners.some(y=>y.id===x.id));d=free[Math.floor(Math.random()*free.length)]}
+    const ing=d.ing.split(",").map(s=>s.trim()).filter(Boolean);dinners.push({id:d.id,day:+i,name:d.name,ingredients:ing.map(name=>({name,amount:""})),steps:[]});
+    for(const name of ing){const k=name.toLowerCase(),h=stock.find(s=>s.name.toLowerCase()===k);if(h){if(!have.includes(h))have.push(h)}else if(m.has(k))m.get(k).for.push(d.name);else m.set(k,{name,search:name,amount:"",for:[d.name]})}}
+  S.plan={sig:sig(),dinners,shopping:[...m.values()],have,tips:[]};shop=null;save()}
+
+const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id));if(!days.length)return;
+  if(!ask){simplePlan();draw();return msg(2,"Dette er en enkel liste uten mengder. Mengder, oppskrifter og bildelesing får du når appen er åpnet i Claude.")}
+  return run(2,"Claude regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
+  try{
+    const out=await ask.json(`Lag handleliste og korte oppskrifter for en norsk familie. Skriv på norsk bokmål.
+Spiser: ${S.who}
+Middager (day 0=mandag ... 6=søndag): ${JSON.stringify(days.map(([d,id])=>id==="overrask"?{day:+d,overrask:true}:{day:+d,rett:dish(id).name,ingredienser:dish(id).ing}))}
+Har hjemme: ${JSON.stringify(Object.fromEntries(ZONES.map(([z,n])=>[n,S.stock[z].map(({name,amount})=>({name,amount}))])))}
+Regler:
+- For "overrask" velger du en barnevennlig rett som bruker mest mulig av det de har hjemme, og som ikke likner ukens andre retter.
+- Følg ingredienslisten til hver rett, med nøyaktige mengder som er nok til alle. Der listen sier "eller" eller "/", velg det de har hjemme, ellers ett alternativ.
+- Trekk fra det de har hjemme når mengden er nok. Er du usikker på om det er nok, sett varen på handlelisten.
+- Slå sammen like ingredienser på tvers av middagene til én linje med samlet mengde, så lite går til spille.
+- "search" er et kort søkeord i en norsk nettbutikk, uten mengde. Behold merkenavn som Toro og Dolmio.
+- "steps": 3 til 7 korte steg med mengder i. "thaw": hva som må tas ut av fryseren om morgenen, ellers "".
+- "tips": høyst to korte tips, minst ett om en rett som passer å lage i stor porsjon.
+- Kontroller til slutt at alle ingredienser i alle middager finnes enten i shopping eller i have.
+Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g"}],"steps":["..."],"thaw":""}],"shopping":[{"name":"Kjøttdeig","search":"kjøttdeig","amount":"600 g","for":["Taco"]}],"have":[{"name":"Rømme","amount":"1 beger"}],"tips":["..."]}`,{cache:false});
+    const txt=x=>({...x,name:String(x.name),amount:String(x.amount??"")});
+    const plan={sig:sig(),dinners:arr(out?.dinners).filter(d=>d?.name&&DAYS[d.day]).map(d=>({...d,day:+d.day,ingredients:arr(d.ingredients).filter(x=>x?.name).map(txt),steps:arr(d.steps).map(String)})).sort((a,b)=>a.day-b.day),shopping:arr(out?.shopping).filter(x=>x?.name).map(x=>({...txt(x),search:String(x.search||x.name),for:arr(x.for).map(String)})),have:arr(out?.have).filter(x=>x?.name).map(txt),tips:arr(out?.tips).map(String)};
+    if(!plan.dinners.length)throw{code:"invalid_json"};
+    const miss=days.filter(([d])=>!plan.dinners.some(x=>x.day===+d)).map(([d])=>DAYS[d].toLowerCase());
+    S.plan=plan;shop=null;save();msg(2,miss.length?"Obs: Listen mangler middagen for "+miss.join(", ")+". Lag den på nytt.":"")
+  }catch(e){msg(2,aiErr(e))}})};
+
+const findProducts=()=>run(3,"Leter etter varer hos Oda …",async()=>{
+  const want=items().map(x=>({name:x.name,need:x.amount,q:(x.search||x.name).slice(0,80)}));
+  let cart,found=[];
+  try{
+    cart=await oda("get_cart",{});
+    const qs=[...new Set(want.map(w=>w.q))];
+    for(let i=0;i<qs.length;i+=10){const part=qs.slice(i,i+10);const r=await oda("product_search",{queries:part,size:8});const l=arr(r?.result??r);part.forEach((q,j)=>found.push([q,arr((l.find(x=>x?.query===q)||l[j])?.products)]))}
+  }catch(e){return msg(3,odaErr(e))}
+  const by=new Map(found),have=cartQty(cart);
+  const lines=want.map(w=>({...w,cands:by.get(w.q)||[],pid:null,qty:1,why:""}));
+  let note="";
+  const guess=l=>{const a=l.cands.filter(ok),p=a.find(k=>k.previously_bought)||a[0];if(p)l.pid=p.id};
+  if(ask){msg(3,"Sammenligner pris, størrelse og hva dere pleier å kjøpe …");
+    try{
+      const out=await ask.json(`Velg varer fra en nettbutikk til en handleliste. For hver linje: velg én vare fra kandidatene og hvor mange pakker som trengs for å dekke behovet.
+Prioriter: 1) varen passer til behovet, 2) kjøpt før (bought), 3) god kvalitet til fornuftig totalpris, vurder kilopris og matsvinn og ikke bare billigst. Velg null hvis ingen passer.
+Linjer: ${JSON.stringify(lines.map((l,i)=>({i,vare:l.name,behov:l.need,kandidater:l.cands.filter(ok).map(k=>({id:k.id,navn:k.name,om:String(k.description||"").slice(0,90),pris:k.price,enhetspris:k.unit_price+" "+k.unit_name,bought:!!k.previously_bought}))})))}
+Svar bare med JSON, én per linje i listen: [{"i":0,"id":123,"qty":2,"why":"kort grunn på norsk, høyst 10 ord"}]`,{cache:false});
+      const got=new Map(arr(out).map(o=>[Number(o?.i),o]));
+      lines.forEach((l,i)=>{const o=got.get(i);if(!o)return guess(l);const p=l.cands.find(k=>String(k.id)===String(o.id)&&ok(k));if(p){l.pid=p.id;l.qty=Math.min(30,Math.max(1,Math.round(Number(o.qty))||1))}l.why=String(o.why||"")})
+    }catch(e){lines.forEach(guess);note="Claude fikk ikke valgt varer, så dette er første treff. Sjekk antall og størrelse nøye."}
+  }else{lines.forEach(guess);note="Sjekk antall og størrelse nøye. Appen har bare tatt første treff."}
+  const used={};for(const l of lines)if(l.pid){const free=Math.max(0,(have[l.pid]||0)-(used[l.pid]||0)),take=Math.min(free,l.qty);used[l.pid]=(used[l.pid]||0)+take;l.qty-=take}
+  shop={cart,lines,done:null};
+  const none=lines.filter(l=>!l.pid).length;
+  msg(3,esc([note,none?none+(none===1?" vare mangler et forslag.":" varer mangler forslag."):"","Se over listen før du legger den i handlekurven."].filter(Boolean).join(" ")))});
+
+const addToCart=()=>run(3,"Legger varene i handlekurven …",async()=>{
+  const sum=new Map;for(const l of shop.lines)if(l.pid&&l.qty>0){const o=sum.get(l.pid)||{id:l.pid,name:prod(l).name,qty:0};o.qty+=l.qty;sum.set(l.pid,o)}
+  const add=[...sum.values()];let before,after,err;
+  try{before=cartQty(await oda("get_cart",{}))}catch(e){return msg(3,odaErr(e)+" Ingenting ble lagt til.")}
+  try{after=await oda("manipulate_cart",{operations:add.map(o=>({productId:o.id,quantity:o.qty}))})}catch(e){err=e}
+  if(!arr(after?.groups).length)try{after=await oda("get_cart",{})}catch{shop.done={title:"Usikkert om varene ble lagt til",rows:[]};return msg(3,(err?odaErr(err)+" ":"")+"Åpne handlekurven hos Oda og sjekk før du prøver igjen.")}
+  shop.cart=after;const now=cartQty(after);let full=0;
+  const rows=add.map(o=>{const d=(now[o.id]||0)-(before[o.id]||0);if(d>=o.qty)full++;return{name:o.name,res:d>=o.qty?"+"+o.qty:d>0?`+${d} av ${o.qty}`:"ikke lagt til"}});
+  if(err&&!rows.some(r=>r.res!=="ikke lagt til"))return msg(3,odaErr(err)+" Handlekurven er lest på nytt, og ingen av varene ble lagt til.");
+  shop.done={title:full===add.length?"Alle varene ligger i kurven":`${full} av ${add.length} varer ble lagt til som ønsket`,rows};
+  msg(3,full===add.length?"Handlekurven er lest på nytt, og alt er på plass.":"Noen varer mangler. Se listen under summen.")});
+
+/* ---------- Hendelser ---------- */
+const saveDish=(id,v)=>{extra[id]=v;write("middag-retter",extra);if(db)db.doc("dishes/"+id).set(v).catch(()=>toast("Fikk ikke lagret retten i skyen."))};
+const go=i=>{step=i;draw();$("steps").scrollIntoView({block:"start"})};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.go)go(+d.go);
+  else if(d.day){sel=+d.day;if(step)go(0);else draw()}
+  else if(d.clear){delete S.days[d.clear];sel=+d.clear;save();draw()}
+  else if(d.dish){S.days[sel]=d.dish;toast(dish(d.dish).name+" på "+DAYS[sel].toLowerCase());sel=nextFree(sel+1);save();draw()}
+  else if(d.unshot){const[z,i]=d.unshot.split(":");URL.revokeObjectURL(shots[z][i].url);shots[z].splice(i,1);draw()}
+  else if(d.unstock){const[z,i]=d.unstock.split(":");S.stock[z].splice(i,1);save();draw()}
+  else if(d.q&&!busy){const[i,n]=d.q.split(":"),l=shop.lines[i];l.qty=Math.max(0,Math.min(99,l.qty+ +n));shop.done=null;draw()}
+  else if(b.id==="add")addToCart()});
+$("prev").onclick=()=>{if(!busy){mon=monday(mon,-1);openWeek()}};$("next").onclick=()=>{if(!busy){mon=monday(mon,1);openWeek()}};
+$("fill").onclick=()=>{for(let i=0;i<7;i++)S.days[i]??="overrask";save();draw()};
+$("read").onclick=readPhotos;$("make").onclick=makePlan;$("find").onclick=findProducts;
+$("q").oninput=drawDishes;
+$("who").onchange=e=>{S.who=e.target.value.trim()||blank().who;write("middag-hvem",S.who);save();draw()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(items().map(x=>x.name+(x.amount?", "+x.amount:"")).join("\n"));toast("Handlelisten er kopiert")}catch{toast("Fikk ikke kopiert listen")}};
+document.addEventListener("change",async e=>{
+  const t=e.target,d=t.dataset;
+  if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
+  else if(d.p){const l=shop.lines[d.p];l.pid=l.cands.find(k=>String(k.id)===t.value)?.id??null;l.why="";if(!l.qty)l.qty=1;shop.done=null;draw()}
+  else if(d.shot){const z=d.shot;let bad=0;for(const f of[...t.files])try{const blob=await shrink(f);shots[z].push({blob,url:URL.createObjectURL(blob)})}catch{bad++}
+    if(bad)toast(bad+" bilde kunne ikke åpnes. Bruk JPG eller PNG.");draw()}
+  else if(d.photo&&t.files[0]){const id=d.photo;try{const blob=await shrink(t.files[0],500);let photo;
+      if(assets)photo=(await assets.upload(blob)).id;else photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(blob)});
+      if(assets||!db)saveDish(id,{...extra[id],photo});else toast("Bare eieren av appen kan bytte bilder.");draw()}catch{toast("Bildet kunne ikke brukes. Prøv et annet.")}}});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+  if(f.dataset.add){const z=f.dataset.add,v=$("add-"+z).value.trim();if(!v)return;S.stock[z].push({name:v,amount:"",own:true});save();draw();$("add-"+z).focus()}
+  else if(f.id==="addItem"){const v=$("newItem").value.trim();if(!v)return;S.plan.shopping.push({name:v,search:v.replace(/\s+\d.*$/,""),amount:"",for:["Lagt til selv"]});shop=null;save();draw();$("newItem").focus()}
+  else if(f.id==="own"){const name=$("ownName").value.trim(),ing=$("ownIng").value.trim();if(!name||!ing)return;saveDish("egen-"+Date.now().toString(36),{name,ing});f.reset();$("q").value="";draw();toast(name+" er lagt til i listen")}});
+
+openWeek();
+/* Funksjoner som bare finnes når siden er åpnet i Claude */
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use("sample").then(async s=>{ask=s;if(s)imgMax=(await s.limits().catch(()=>null))?.images?.maxCount||0;draw()});
+use("mcp").then(m=>{mcp=m;if(m)msg(3,"");draw()});
+use("assets").then(a=>{assets=a});
+use("db").then(d=>{db=d;if(!d)return;follow();
+  d.collection("dishes").onSnapshot(s=>{for(const x of s.docs)extra[x.id]=JSON.parse(JSON.stringify(x.data()));write("middag-retter",extra);if(!step)draw();else drawWeek()},()=>{})});
+}
+</script>
+</body>
+</html>
