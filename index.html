@@ -84,7 +84,7 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 .shoot{display:grid;place-items:center;text-align:center;min-height:120px;border-radius:12px;background:var(--soft);cursor:pointer;font-weight:700;position:relative;padding:12px}
 .shoot input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.shoot:focus-within{outline:3px solid var(--red)}.shoot svg{width:46px}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.thumbs button{padding:0;border:0;position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.thumbs i{position:absolute;right:3px;top:3px;background:var(--bg);border-radius:50%;width:26px;line-height:26px;font-style:normal}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:4px 12px;background:var(--soft);border-color:transparent;text-align:left}
+.zone-in{display:grid;gap:12px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:4px 12px;background:var(--soft);border-color:transparent;text-align:left}
 </style>
 <section id="s1" hidden>
   <div class="head"><div><h2>Hva har dere hjemme?</h2><p class="mut">Ta bilder av kjøleskapet, fryseren og matskuffen. Bildene brukes bare til å lese hva som er der, og lagres ikke.</p></div>
@@ -261,7 +261,7 @@ let mon=monday(new Date(),1), key, S=blank(), sel=0, step=0, busy=false;
 let extra=read("middag-retter",{});            // egne retter og egne bilder
 let shots={fridge:[],freezer:[],pantry:[]};    // bilder, bare i minnet
 let shop=null;                                 // varer og handlekurv, bare i minnet
-let db=null, ask=null, mcp=null, assets=null, imgMax=0, ready=false, unsub=null, timer=0;
+let db=null, ask=null, mcp=null, assets=null, imgMax=10, ready=false, unsub=null, timer=0;
 
 const all=()=>[...DISHES,...Object.entries(extra).filter(([,v])=>v.name).map(([id,v])=>({id,name:v.name,ing:v.ing}))];
 const dish=id=>id==="overrask"?SURPRISE:all().find(d=>d.id===id);
@@ -300,12 +300,12 @@ function drawDishes(){
   const q=$("q").value.trim().toLowerCase();
   const l=[SURPRISE,...all()].filter(d=>!q||(d.name+" "+d.ing).toLowerCase().includes(q));
   $("dishes").innerHTML=l.map(d=>`<div class="card"><button class="pick" data-dish="${esc(d.id)}"><span class="plate">${pic(d.id)}</span><span><h3>${esc(d.name)}</h3><small>${esc(d.ing)}</small></span></button>${d.id==="overrask"?"":`<label class="cam" title="Bruk eget bilde">${CAM}<span class="sr">Eget bilde av ${esc(d.name)}</span><input class="sr" type="file" accept="image/*" data-photo="${esc(d.id)}"></label>`}</div>`).join("")||`<p>Ingen retter passer til søket. Du kan legge til en egen rett under.</p>`}
+$("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3><label class="shoot"><span>${CAM}<br>Ta eller velg bilder</span><input id="shot-${z}" type="file" accept="image/*" multiple data-shot="${z}" aria-label="Bilder av ${n.toLowerCase()}"></label><div id="z-${z}" class="zone-in"></div>
+    <form class="row" data-add="${z}" style="flex-wrap:nowrap"><input id="add-${z}" aria-label="Legg til vare i ${n.toLowerCase()}" placeholder="Legg til vare" maxlength="80"><button>Legg til</button></form></div>`).join("");
 function drawZones(){
-  $("read").hidden=!imgMax;$("read").disabled=busy;
-  $("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3>${imgMax?`<label class="shoot"><span>${CAM}<br>Ta eller velg bilder</span><input type="file" accept="image/*" multiple data-shot="${z}" aria-label="Bilder av ${n.toLowerCase()}"></label>`:""}
-    ${shots[z].length?`<div class="thumbs">${shots[z].map((s,i)=>`<button data-unshot="${z}:${i}" aria-label="Fjern bilde ${i+1}"><img src="${s.url}" alt=""><i>×</i></button>`).join("")}</div>`:""}
-    ${S.stock[z].length?`<div class="chips">${S.stock[z].map((s,i)=>`<button data-unstock="${z}:${i}" aria-label="Fjern ${esc(s.name)}">${esc(s.name)}${s.amount?", "+esc(s.amount):""} ×</button>`).join("")}</div>`:`<p class="mut">Ingen varer lagt inn ennå.</p>`}
-    <form class="row" data-add="${z}" style="flex-wrap:nowrap"><input id="add-${z}" aria-label="Legg til vare i ${n.toLowerCase()}" placeholder="Legg til vare" maxlength="80"><button>Legg til</button></form></div>`).join("")}
+  const n=ZONES.reduce((s,[z])=>s+shots[z].length,0);$("read").disabled=busy||!n;$("read").textContent=n?`Les ${n} ${n===1?"bilde":"bilder"}`:"Les bildene";
+  for(const[z]of ZONES)$("z-"+z).innerHTML=`${shots[z].length?`<div class="thumbs">${shots[z].map((s,i)=>`<button data-unshot="${z}:${i}" aria-label="Fjern bilde ${i+1}"><img src="${s.url}" alt=""><i>×</i></button>`).join("")}</div>`:""}
+    ${S.stock[z].length?`<div class="chips">${S.stock[z].map((s,i)=>`<button data-unstock="${z}:${i}" aria-label="Fjern ${esc(s.name)}">${esc(s.name)}${s.amount?", "+esc(s.amount):""} ×</button>`).join("")}</div>`:`<p class="mut">Ingen varer lagt inn ennå.</p>`}`}
 function drawPlan(){
   const P=S.plan,n=Object.keys(S.days).length;$("make").disabled=busy||!n;if(document.activeElement!==$("who"))$("who").value=S.who;
   if(!P){$("plan").innerHTML=`<p>${n?"Trykk på «Lag handleliste», så lages listen for "+n+(n===1?" middag.":" middager."):"Velg minst én middag først."}</p>`;return}
@@ -339,14 +339,14 @@ const cartQty=c=>{const m={};for(const g of arr(c?.groups))for(const it of arr(g
 const inCart=id=>cartQty(shop?.cart)[id]||0;
 
 /* ---------- Claude og Oda ---------- */
-const aiErr=e=>({not_granted:"Du må gi appen lov til å bruke Claude for å få dette til.",rate_limited:"Claude er brukt mye akkurat nå. Vent litt og prøv igjen.",image_rejected:"Et av bildene kunne ikke leses. Fjern det og prøv igjen.",invalid_json:"Svaret ble ikke komplett. Prøv igjen, gjerne med færre middager.",session_expired:"Du må logge inn i Claude på nytt.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen."}[e?.code]||"Noe gikk galt hos Claude. Prøv igjen.");
+const aiErr=e=>({not_granted:"Du må gi appen lov til å bruke Claude for å få dette til.",rate_limited:"Claude er brukt mye akkurat nå. Vent litt og prøv igjen.",images_unavailable:"Claude kan ikke lese bilder i denne visningen. Åpne appen i Claude i nettleseren, eller skriv inn varene selv.",image_rejected:"Et av bildene kunne ikke leses. Fjern det og prøv igjen.",invalid_json:"Svaret ble ikke komplett. Prøv igjen, gjerne med færre middager.",session_expired:"Du må logge inn i Claude på nytt.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen."}[e?.code]||"Noe gikk galt hos Claude. Prøv igjen.");
 const odaErr=e=>({needs_reauth:"Du må logge inn på Oda igjen. Gå til koblinger i innstillingene i Claude og koble til Oda på nytt.",server_not_connected:"Oda er ikke koblet til. Legg til en kobling i innstillingene i Claude med navnet <b>Oda</b> og adressen <b>https://oda.com/mcp</b>, og logg inn hos Oda. Kom så tilbake hit.",not_in_manifest:"Appen har ikke fått lov til å bruke Oda. Last siden på nytt og godkjenn koblingen.",consent_required:"Appen har ikke fått lov til å bruke Oda. Trykk på knappen igjen og godkjenn.",approval_required:"Du må godkjenne at appen bruker Oda. Trykk på knappen igjen.",blocked_by_policy:"Denne Oda-funksjonen er slått av for kontoen din.",selection_required:"Du har flere koblinger som heter Oda. Velg én av dem.",server_unavailable:"Oda svarer ikke akkurat nå. Prøv igjen om litt.",rate_limited:"For mange forespørsler til Oda. Vent litt og prøv igjen.",tool_error:"Oda svarte med en feil: "+esc(String(e?.message||"").slice(0,200))}[e?.code]||"Fikk ikke kontakt med Oda. Prøv igjen.");
 const oda=async(tool,input)=>{const r=await mcp.callTool(STORE,tool,input);let p=r.payload;if(typeof p==="string")try{p=JSON.parse(p)}catch{}return p};
 async function run(i,text,f){if(busy)return;busy=true;msg(i,esc(text));draw();try{await f()}finally{busy=false;draw()}}
 
 const shrink=(file,max=1400)=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
 
-const readPhotos=()=>run(1,"Claude ser på bildene. Det kan ta opptil et minutt.",async()=>{
+const readPhotos=()=>!ask?msg(1,"Bildene kan bare leses når appen er åpnet i Claude. Her kan du skrive inn varene selv i feltene under."):run(1,"Claude ser på bildene. Det kan ta opptil et minutt.",async()=>{
   const pics=ZONES.flatMap(([z,n])=>shots[z].map(s=>({z,n,b:s.blob})));
   if(!pics.length)return msg(1,"Legg til minst ett bilde først.");
   if(pics.length>imgMax)return msg(1,"Du kan sende "+imgMax+" bilder om gangen. Fjern noen og prøv igjen.");
@@ -450,15 +450,19 @@ $("read").onclick=readPhotos;$("make").onclick=makePlan;$("find").onclick=findPr
 $("q").oninput=drawDishes;
 $("who").onchange=e=>{S.who=e.target.value.trim()||blank().who;write("middag-hvem",S.who);save();draw()};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(items().map(x=>x.name+(x.amount?", "+x.amount:"")).join("\n"));toast("Handlelisten er kopiert")}catch{toast("Fikk ikke kopiert listen")}};
-document.addEventListener("change",async e=>{
+document.addEventListener("click",e=>{if(e.target.type==="file")e.target.onchange=pickFiles},true);
+document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset;
   if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
   else if(d.p){const l=shop.lines[d.p];l.pid=l.cands.find(k=>String(k.id)===t.value)?.id??null;l.why="";if(!l.qty)l.qty=1;shop.done=null;draw()}
-  else if(d.shot){const z=d.shot;let bad=0;for(const f of[...t.files])try{const blob=await shrink(f);shots[z].push({blob,url:URL.createObjectURL(blob)})}catch{bad++}
-    if(bad)toast(bad+" bilde kunne ikke åpnes. Bruk JPG eller PNG.");draw()}
-  else if(d.photo&&t.files[0]){const id=d.photo;try{const blob=await shrink(t.files[0],500);let photo;
+  else if(t.type==="file"&&!t.onchange)pickFiles(e)});
+async function pickFiles(e){
+  const t=e.target,d=t.dataset,files=[...t.files];
+  if(d.shot){const z=d.shot;let bad=0;t.value="";for(const f of files)try{const blob=await shrink(f);shots[z].push({blob,url:URL.createObjectURL(blob)})}catch{bad++}
+    msg(1,bad?bad+(bad===1?" bilde":" bilder")+" kunne ikke åpnes. Bruk JPG eller PNG. Bilder fra iPhone i HEIC-format må gjøres om til JPG først.":"");draw()}
+  else if(d.photo&&files[0]){const id=d.photo;try{const blob=await shrink(files[0],500);let photo;
       if(assets)photo=(await assets.upload(blob)).id;else photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(blob)});
-      if(assets||!db)saveDish(id,{...extra[id],photo});else toast("Bare eieren av appen kan bytte bilder.");draw()}catch{toast("Bildet kunne ikke brukes. Prøv et annet.")}}});
+      if(assets||!db)saveDish(id,{...extra[id],photo});else toast("Bare eieren av appen kan bytte bilder.");draw()}catch{toast("Bildet kunne ikke brukes. Prøv et annet.")}}}
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   if(f.dataset.add){const z=f.dataset.add,v=$("add-"+z).value.trim();if(!v)return;S.stock[z].push({name:v,amount:"",own:true});save();draw();$("add-"+z).focus()}
   else if(f.id==="addItem"){const v=$("newItem").value.trim();if(!v)return;S.plan.shopping.push({name:v,search:v.replace(/\s+\d.*$/,""),amount:"",for:["Lagt til selv"]});shop=null;save();draw();$("newItem").focus()}
@@ -467,7 +471,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
 openWeek();
 /* Funksjoner som bare finnes når siden er åpnet i Claude */
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-use("sample").then(async s=>{ask=s;if(s)imgMax=(await s.limits().catch(()=>null))?.images?.maxCount||0;draw()});
+use("sample").then(async s=>{ask=s;if(s)imgMax=(await s.limits().catch(()=>null))?.images?.maxCount||10;draw()});
 use("mcp").then(m=>{mcp=m;if(m)msg(3,"");draw()});
 use("assets").then(a=>{assets=a});
 use("db").then(d=>{db=d;if(!d)return;follow();
