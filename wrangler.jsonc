@@ -1,0 +1,11 @@
+{
+  // Oppsett for Cloudflare. Navnet må være det samme som «Project name» hos Cloudflare.
+  "name": "ukens-middager",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "Vault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vault"] }],
+  "observability": { "enabled": true }
+}

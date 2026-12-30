@@ -28,7 +28,8 @@ a{color:var(--red)}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-w
 <style>
 #cloth{background-color:var(--cloth);background-image:linear-gradient(90deg,var(--check) 50%,transparent 50%),linear-gradient(var(--check) 50%,transparent 50%);background-size:44px 44px;padding-block:22px 26px}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;background:var(--bg);border-radius:14px;padding:14px 18px;margin-bottom:18px}
-.top button{padding-inline:12px}#wk{font-weight:700;min-width:9.5em;text-align:center}
+.top button{padding-inline:12px}
+a.go{display:inline-flex;align-items:center;min-height:44px;padding:6px 20px;border-radius:10px;background:var(--red);color:var(--onred);font-weight:700;text-decoration:none}.msg a.go{color:var(--onred)}#wk{font-weight:700;min-width:9.5em;text-align:center}
 #week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 .day{position:relative;text-align:center}
 .day>.pick{display:block;width:100%;border:0;background:none;padding:0;border-radius:16px}
@@ -41,7 +42,7 @@ a{color:var(--red)}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-w
 </style>
 <header id="cloth"><div class="in">
   <div class="top"><h1>Ukens middager</h1>
-    <div class="row"><button id="prev" aria-label="Forrige uke">←</button><span id="wk"></span><button id="next" aria-label="Neste uke">→</button></div></div>
+    <div class="row"><span id="acct" class="row"></span><span class="row" style="flex-wrap:nowrap"><button id="prev" aria-label="Forrige uke">←</button><span id="wk"></span><button id="next" aria-label="Neste uke">→</button></span></div></div>
   <div id="week"></div>
 </div></header>
 
@@ -121,6 +122,7 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
   <div class="row"><button class="go" id="find">Finn varer hos Oda</button><button id="copy">Kopier handlelisten</button></div></div>
   <div id="m3"></div><div id="shop"></div>
   <p class="mut">Appen fungerer med Oda, men er ikke laget av Oda.</p>
+  <details id="priv" hidden><summary>Personvern</summary><p>Når du logger inn, får appen lov til å søke i varer og lese og endre handlekurven din hos Oda. Passordet skriver du bare hos Oda. Tilgangen lagres kryptert på appens egen tjener hos Cloudflare, og slettes når du logger ut eller etter 60 dager uten bruk. Bildene sendes til Cloudflares AI-tjeneste for å bli lest, og appen lagrer dem ikke. Middager og handlelister ligger bare i nettleseren din.</p></details>
 </section>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -160,7 +162,7 @@ const DISHES = [
 ["makaroniform","Makaroniform","Makaroni, falukorv, brokkoli, fløte, revet ost"],
 ["pulled-pork","Pulled pork i pita","Pulled pork pakke, pitabrød, salat, agurk"],
 ].map(([id,name,ing])=>({id,name,ing}));
-const SURPRISE={id:"overrask",name:"Overrask meg",ing:"Claude finner på en rett ut fra det dere har hjemme"};
+const SURPRISE={id:"overrask",name:"Overrask meg",ing:"Får en rett ut fra det dere har hjemme"};
 const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const ZONES=[["fridge","Kjøleskap"],["freezer","Fryser"],["pantry","Matskuff"]];
 const STORE="Oda"; // må være helt likt navnet på koblingen i Claude
@@ -264,7 +266,7 @@ let mon=monday(new Date(),1), key, S=blank(), sel=0, step=0, busy=false;
 let extra=read("middag-retter",{});            // egne retter og egne bilder
 let shots={fridge:[],freezer:[],pantry:[]};    // bilder, bare i minnet
 let shop=null;                                 // varer og handlekurv, bare i minnet
-let db=null, ask=null, mcp=null, assets=null, imgMax=10, ready=false, unsub=null, timer=0;
+let db=null, ask=null, mcp=null, assets=null, imgMax=10, ready=false, own=false, unsub=null, timer=0;
 
 const all=()=>[...DISHES,...Object.entries(extra).filter(([,v])=>v.name).map(([id,v])=>({id,name:v.name,ing:v.ing}))];
 const dish=id=>id==="overrask"?SURPRISE:all().find(d=>d.id===id);
@@ -295,7 +297,8 @@ function drawWeek(){
   $("week").innerHTML=DAYS.map((n,i)=>{const id=S.days[i],d=dish(id),p=id==="overrask"&&S.plan?.sig===sig()&&S.plan.dinners.find(x=>+x.day===i);
     return`<div class="day ${i===sel&&!step?"on":""}"><button class="pick" data-day="${i}" aria-pressed="${i===sel}">${id?pic(id):art("")}<span class="lab"><b>${n} ${dayDate(i).getDate()}.</b>${esc(p?p.name:d?d.name:"Ikke valgt")}</span></button>${id?`<button class="x" data-clear="${i}" aria-label="Fjern middag ${n}">×</button>`:""}</div>`}).join("");
   $("week").scrollLeft=old}
-function drawSteps(){
+function drawAcct(){$("acct").innerHTML=!own?"":mcp?`<button id="logout">Logg ut av Oda</button>`:loginBtn();$("priv").hidden=!own}
+function drawSteps(){drawAcct();
   $("steps").innerHTML=["Middager","Bilder","Handleliste","Oda"].map((n,i)=>`<button data-go="${i}" ${i===step?"aria-current=step":""}>${n}</button>`).join("");
   for(let i=0;i<4;i++)$("s"+i).hidden=i!==step}
 function drawDishes(){
@@ -325,9 +328,9 @@ const items=()=>arr(S.plan?.shopping).filter(x=>!x.done);
 const odaLink=q=>"https://oda.com/no/search/products/?q="+encodeURIComponent(q);
 function drawShop(){
   $("find").hidden=!mcp;$("find").disabled=busy||!items().length;$("copy").disabled=!items().length;
-  if(!items().length){$("shop").innerHTML=`<p>Lag handlelisten først, så finner vi varene her.</p>`;return}
+  if(!items().length){if(own&&!mcp)msg(3,"Du kan logge inn hos Oda allerede nå. "+loginBtn());$("shop").innerHTML=`<p>Lag handlelisten først, så finner vi varene her.</p>`;return}
   if(!shop){
-    if(!mcp)msg(3,"Handlekurven kan bare fylles når appen er åpnet i Claude. Her kan du kopiere listen eller søke opp varene én og én.");
+    if(!mcp)msg(3,own?"Logg inn hos Oda for å se priser og fylle handlekurven. "+loginBtn():HERE+" Her kan du kopiere listen eller søke opp varene én og én.");
     $("shop").innerHTML=`<div class="list">${items().map(x=>`<div class="prod"><span><b>${esc(x.name)}</b> <span class="mut">${esc(x.amount)}</span></span><a target="_blank" rel="noopener" href="${esc(odaLink(x.search||x.name))}">Søk hos Oda</a></div>`).join("")}</div>`;return}
   const L=shop.lines,sum=L.reduce((s,l)=>s+(l.pid?l.qty*num(prod(l).price):0),0),n=L.reduce((s,l)=>s+(l.pid?l.qty:0),0),c=shop.cart;
   $("shop").innerHTML=`<div class="shop"><div class="list">${L.map((l,i)=>{const p=prod(l);return`<div class="prod"><span><b>${esc(l.name)}</b> <span class="mut">trenger ${esc(l.need||"ukjent mengde")}</span></span>
@@ -342,14 +345,16 @@ const cartQty=c=>{const m={};for(const g of arr(c?.groups))for(const it of arr(g
 const inCart=id=>cartQty(shop?.cart)[id]||0;
 
 /* ---------- Claude og Oda ---------- */
-const aiErr=e=>({not_granted:"Du må gi appen lov til å bruke Claude for å få dette til.",rate_limited:"Claude er brukt mye akkurat nå. Vent litt og prøv igjen.",images_unavailable:"Claude kan ikke lese bilder i denne visningen. Åpne appen i Claude i nettleseren, eller skriv inn varene selv.",image_rejected:"Et av bildene kunne ikke leses. Fjern det og prøv igjen.",invalid_json:"Svaret ble ikke komplett. Prøv igjen, gjerne med færre middager.",session_expired:"Du må logge inn i Claude på nytt.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen."}[e?.code]||"Noe gikk galt hos Claude. Prøv igjen.");
-const odaErr=e=>({needs_reauth:"Du må logge inn på Oda igjen. Gå til koblinger i innstillingene i Claude og koble til Oda på nytt.",server_not_connected:"Oda er ikke koblet til. Legg til en kobling i innstillingene i Claude med navnet <b>Oda</b> og adressen <b>https://oda.com/mcp</b>, og logg inn hos Oda. Kom så tilbake hit.",not_in_manifest:"Appen har ikke fått lov til å bruke Oda. Last siden på nytt og godkjenn koblingen.",consent_required:"Appen har ikke fått lov til å bruke Oda. Trykk på knappen igjen og godkjenn.",approval_required:"Du må godkjenne at appen bruker Oda. Trykk på knappen igjen.",blocked_by_policy:"Denne Oda-funksjonen er slått av for kontoen din.",selection_required:"Du har flere koblinger som heter Oda. Velg én av dem.",server_unavailable:"Oda svarer ikke akkurat nå. Prøv igjen om litt.",rate_limited:"For mange forespørsler til Oda. Vent litt og prøv igjen.",tool_error:"Oda svarte med en feil: "+esc(String(e?.message||"").slice(0,200))}[e?.code]||"Fikk ikke kontakt med Oda. Prøv igjen.");
+const loginBtn=()=>`<a class="go" href="/logg-inn?til=${step}">Logg inn hos Oda</a>`;
+const HERE="Denne adressen kan bare vise appen. Innlogging hos Oda og bildelesing virker på Cloudflare-adressen din, se README i GitHub.";
+const aiErr=e=>({needs_login:"Logg inn hos Oda først, så kan bildene leses. "+loginBtn(),quota:"Dagens gratiskvote for bilder og oppskrifter er brukt opp. Prøv igjen i morgen, eller skriv inn varene selv.",ai_failed:"Tjenesten som leser bilder og lager oppskrifter svarer ikke nå. Prøv igjen, eller skriv inn varene selv.",not_granted:"Du må gi appen lov til å bruke Claude for å få dette til.",rate_limited:"Claude er brukt mye akkurat nå. Vent litt og prøv igjen.",images_unavailable:"Claude kan ikke lese bilder i denne visningen. Åpne appen i Claude i nettleseren, eller skriv inn varene selv.",image_rejected:"Et av bildene kunne ikke leses. Fjern det og prøv igjen.",invalid_json:"Svaret ble ikke komplett. Prøv igjen, gjerne med færre middager.",session_expired:"Du må logge inn i Claude på nytt.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen."}[e?.code]||"Noe gikk galt. Prøv igjen.");
+const odaErr=e=>({needs_login:"Du er ikke logget inn hos Oda. "+loginBtn(),needs_reauth:"Du må logge inn på Oda igjen. Gå til koblinger i innstillingene i Claude og koble til Oda på nytt.",server_not_connected:"Oda er ikke koblet til. Legg til en kobling i innstillingene i Claude med navnet <b>Oda</b> og adressen <b>https://oda.com/mcp</b>, og logg inn hos Oda. Kom så tilbake hit.",not_in_manifest:"Appen har ikke fått lov til å bruke Oda. Last siden på nytt og godkjenn koblingen.",consent_required:"Appen har ikke fått lov til å bruke Oda. Trykk på knappen igjen og godkjenn.",approval_required:"Du må godkjenne at appen bruker Oda. Trykk på knappen igjen.",blocked_by_policy:"Denne Oda-funksjonen er slått av for kontoen din.",selection_required:"Du har flere koblinger som heter Oda. Velg én av dem.",server_unavailable:"Oda svarer ikke akkurat nå. Prøv igjen om litt.",rate_limited:"For mange forespørsler til Oda. Vent litt og prøv igjen.",tool_error:"Oda svarte med en feil: "+esc(String(e?.message||"").slice(0,200))}[e?.code]||"Fikk ikke kontakt med Oda. Prøv igjen.");
 const oda=async(tool,input)=>{const r=await mcp.callTool(STORE,tool,input);let p=r.payload;if(typeof p==="string")try{p=JSON.parse(p)}catch{}return p};
 async function run(i,text,f){if(busy)return;busy=true;msg(i,esc(text));draw();try{await f()}finally{busy=false;draw()}}
 
-const shrink=(file,max=1400)=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
+const shrink=(file,max=1280)=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
 
-const readPhotos=()=>!ask?msg(1,"Bildene kan bare leses når appen er åpnet i Claude. Her kan du skrive inn varene selv i feltene under."):run(1,"Claude ser på bildene. Det kan ta opptil et minutt.",async()=>{
+const readPhotos=()=>!ask?msg(1,own?aiErr({code:"needs_login"}):HERE+" Her kan du skrive inn varene selv."):run(1,"Leser bildene. Det kan ta et par minutter.",async()=>{
   const pics=ZONES.flatMap(([z,n])=>shots[z].map(s=>({z,n,b:s.blob})));
   if(!pics.length)return msg(1,"Legg til minst ett bilde først.");
   if(pics.length>imgMax)return msg(1,"Du kan sende "+imgMax+" bilder om gangen. Fjern noen og prøv igjen.");
@@ -371,8 +376,8 @@ function simplePlan(){ // uten Claude: ingrediensene rett fra middagslisten
   S.plan={sig:sig(),dinners,shopping:[...m.values()],have,tips:[]};shop=null;save()}
 
 const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id));if(!days.length)return;
-  if(!ask){simplePlan();draw();return msg(2,"Dette er en enkel liste uten mengder. Mengder, oppskrifter og bildelesing får du når appen er åpnet i Claude.")}
-  return run(2,"Claude regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
+  if(!ask){simplePlan();draw();return msg(2,own?"Dette er en enkel liste uten mengder. Logg inn hos Oda for å få mengder og oppskrifter. "+loginBtn():"Dette er en enkel liste uten mengder. "+HERE)}
+  return run(2,"Regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
   try{
     const out=await ask.json(`Lag handleliste og korte oppskrifter for en norsk familie. Skriv på norsk bokmål.
 Spiser: ${S.who}
@@ -413,9 +418,9 @@ const findProducts=()=>run(3,"Leter etter varer hos Oda …",async()=>{
 Prioriter: 1) varen passer til behovet, 2) kjøpt før (bought), 3) god kvalitet til fornuftig totalpris, vurder kilopris og matsvinn og ikke bare billigst. Velg null hvis ingen passer.
 Linjer: ${JSON.stringify(lines.map((l,i)=>({i,vare:l.name,behov:l.need,kandidater:l.cands.filter(ok).map(k=>({id:k.id,navn:k.name,om:String(k.description||"").slice(0,90),pris:k.price,enhetspris:k.unit_price+" "+k.unit_name,bought:!!k.previously_bought}))})))}
 Svar bare med JSON, én per linje i listen: [{"i":0,"id":123,"qty":2,"why":"kort grunn på norsk, høyst 10 ord"}]`,{cache:false});
-      const got=new Map(arr(out).map(o=>[Number(o?.i),o]));
-      lines.forEach((l,i)=>{const o=got.get(i);if(!o)return guess(l);const p=l.cands.find(k=>String(k.id)===String(o.id)&&ok(k));if(p){l.pid=p.id;l.qty=Math.min(30,Math.max(1,Math.round(Number(o.qty))||1))}l.why=String(o.why||"")})
-    }catch(e){lines.forEach(guess);note="Claude fikk ikke valgt varer, så dette er første treff. Sjekk antall og størrelse nøye."}
+      const got=new Map((Array.isArray(out)?out:arr(Object.values(out||{}).find(Array.isArray))).map(o=>[Number(o?.i),o]));
+      lines.forEach((l,i)=>{const o=got.get(i);if(!o)return guess(l);const p=l.cands.find(k=>String(k.id)===String(o.id)&&ok(k));if(p){l.pid=p.id;l.qty=Math.min(30,Math.max(1,Math.round(Number(o.qty))||1));l.why=String(o.why||"")}else if(o.id!=null){guess(l);l.why="Første treff, sjekk at den passer."}else l.why=String(o.why||"")})
+    }catch(e){lines.forEach(guess);note="Fikk ikke sammenlignet varene, så dette er første treff. Sjekk antall og størrelse nøye."}
   }else{lines.forEach(guess);note="Sjekk antall og størrelse nøye. Appen har bare tatt første treff."}
   const used={};for(const l of lines)if(l.pid){const free=Math.max(0,(have[l.pid]||0)-(used[l.pid]||0)),take=Math.min(free,l.qty);used[l.pid]=(used[l.pid]||0)+take;l.qty-=take}
   shop={cart,lines,done:null};
@@ -446,7 +451,8 @@ document.addEventListener("click",e=>{
   else if(d.unshot){const[z,i]=d.unshot.split(":");URL.revokeObjectURL(shots[z][i].url);shots[z].splice(i,1);draw()}
   else if(d.unstock){const[z,i]=d.unstock.split(":");S.stock[z].splice(i,1);save();draw()}
   else if(d.q&&!busy){const[i,n]=d.q.split(":"),l=shop.lines[i];l.qty=Math.max(0,Math.min(99,l.qty+ +n));shop.done=null;draw()}
-  else if(b.id==="add")addToCart()});
+  else if(b.id==="add")addToCart();
+  else if(b.id==="logout")fetch("/api/logg-ut",{method:"POST"}).then(()=>{mcp=ask=shop=null;draw();toast("Du er logget ut av Oda")}).catch(()=>toast("Fikk ikke logget ut. Prøv igjen."))});
 $("prev").onclick=()=>{if(!busy){mon=monday(mon,-1);openWeek()}};$("next").onclick=()=>{if(!busy){mon=monday(mon,1);openWeek()}};
 $("fill").onclick=()=>{for(let i=0;i<7;i++)S.days[i]??="overrask";save();draw()};
 $("read").onclick=readPhotos;$("make").onclick=makePlan;$("find").onclick=findProducts;
@@ -472,10 +478,25 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   else if(f.id==="own"){const name=$("ownName").value.trim(),ing=$("ownIng").value.trim();if(!name||!ing)return;saveDish("egen-"+Date.now().toString(36),{name,ing});f.reset();$("q").value="";draw();toast(name+" er lagt til i listen")}});
 
 openWeek();
+/* Egen tjener (Cloudflare): innlogging hos Oda og bildelesing uten Claude */
+const post=async(path,body)=>{let r;try{r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})}catch{throw{code:"server_unavailable"}}
+  const d=await r.json().catch(()=>null);if(r.ok&&d)return d;const e=d?.error||{code:"server_unavailable"};if(e.code==="needs_login"){mcp=ask=null}throw e};
+const toData=b=>new Promise((res,rej)=>{const f=new FileReader;f.onload=()=>res(f.result);f.onerror=()=>rej({code:"image_rejected"});f.readAsDataURL(b)});
+const parse=t=>{const s=String(t).replace(/<think>[\s\S]*?<\/think>/g,"");for(const[a,b]of[["{","}"],["[","]"]].sort((x,y)=>(s.indexOf(x[0])+1||1e9)-(s.indexOf(y[0])+1||1e9))){const i=s.indexOf(a),j=s.lastIndexOf(b);if(i>=0&&j>i)try{return JSON.parse(s.slice(i,j+1))}catch{}}throw{code:"invalid_json"}};
+if(!window.claude&&location.protocol.startsWith("http"))fetch("/api/status").then(r=>r.ok?r.json():null).then(d=>{
+  if(d?.app!=="ukens-middager")return;own=true;
+  const h=location.hash.slice(1);if(h)history.replaceState(null,"","/");
+  if(/^steg-[0-3]$/.test(h))step=+h[5];
+  if(d.oda){mcp={callTool:(_,tool,input)=>post("/api/oda",{tool,input})};ask={json:async(prompt,o)=>parse((await post("/api/les",{prompt,images:await Promise.all(arr(o?.images).map(toData))})).text)};if(h)toast("Du er logget inn hos Oda")}
+  draw();if(d.oda)msg(3,"");
+  if(h==="avbrutt")toast("Innloggingen ble avbrutt");
+  if(h==="feil-innlogging"){step=3;draw();msg(3,`Fikk ikke logget inn hos Oda. <a class="go" href="/logg-inn?til=3&ny=1">Prøv igjen</a>`)}
+}).catch(()=>{});
+
 /* Funksjoner som bare finnes når siden er åpnet i Claude */
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-use("sample").then(async s=>{ask=s;if(s)imgMax=(await s.limits().catch(()=>null))?.images?.maxCount||10;draw()});
-use("mcp").then(m=>{mcp=m;if(m)msg(3,"");draw()});
+use("sample").then(async s=>{if(!s)return;ask=s;if(s)imgMax=(await s.limits().catch(()=>null))?.images?.maxCount||10;draw()});
+use("mcp").then(m=>{if(!m)return;mcp=m;msg(3,"");draw()});
 use("assets").then(a=>{assets=a});
 use("db").then(d=>{db=d;if(!d)return;follow();
   d.collection("dishes").onSnapshot(s=>{for(const x of s.docs)extra[x.id]=JSON.parse(JSON.stringify(x.data()));write("middag-retter",extra);if(!step)draw();else drawWeek()},()=>{})});
