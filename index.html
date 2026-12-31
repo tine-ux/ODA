@@ -59,8 +59,19 @@ main{padding-block:28px 60px}main section{display:grid;gap:20px}
 <main class="in">
 
 <style>
-.bar{position:sticky;top:0;z-index:3;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding-block:10px;border-bottom:1.5px solid var(--line)}
+:root{--mini:110px}
+#mini{position:fixed;inset:0 0 auto;z-index:4;height:var(--mini);background:var(--bg);padding-block:6px 4px;overflow:hidden}
+#mini .in{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding-inline:6px}
+#mini button{border:0;border-radius:10px;padding:4px 1px;min-height:0;height:100px;background:none;font-size:11px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+#mini button.on{box-shadow:inset 0 0 0 2px var(--red)}#mini button b{font-size:13px}
+#mini svg,#mini img.dish{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;display:block}
+#mini .nm{width:100%;flex:none;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;hyphens:auto;letter-spacing:-.3px}
+@media(min-width:761px){#mini button{font-size:13px}#mini button b{font-size:14px}}
+#target{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3}@media(max-width:760px){#target{font-size:15px}}@media(max-height:500px){.bar{position:static!important}}
+.velg #steps{scroll-margin-top:var(--mini)}
+.bar{position:sticky;top:var(--mini);z-index:3;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding-block:10px;border-bottom:1.5px solid var(--line)}
 #dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:22px 16px}
+@media(max-width:760px){#dishes{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px}#dishes h3{font-size:15px;overflow-wrap:break-word;hyphens:auto}#dishes small{font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#dishes .plate{padding:5px;border-radius:14px}#dishes .card img.dish{border-width:4px}#dishes .cam{width:34px;height:34px;top:2px;right:2px}#dishes .cam svg{width:18px;height:18px}}
 .card{position:relative;display:flex;flex-direction:column}
 .card>.pick{flex:1;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
 .card svg,.card img.dish{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:none}
@@ -71,6 +82,7 @@ main{padding-block:28px 60px}main section{display:grid;gap:20px}
 details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700}
 .form{display:grid;gap:10px;padding-bottom:14px;max-width:560px}
 </style>
+<div id="mini" role="group" aria-label="Valgte middager" hidden><div class="in"></div></div>
 <section id="s0">
   <div class="head"><div><h2>Velg middager</h2><p class="mut">Trykk på en dag på duken, og så på retten du vil ha. Du kan la dager stå tomme.</p></div>
   <div class="row"><button id="fill">Overrask meg resten av uka</button><button class="go" data-go="1">Videre til bilder</button></div></div>
@@ -89,7 +101,7 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 .zone-in{display:grid;gap:12px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:4px 12px;background:var(--soft);border-color:transparent;text-align:left}
 </style>
 <section id="s1" hidden>
-  <div class="head"><div><h2>Hva har dere hjemme?</h2><p class="mut">Ta bilder av kjøleskapet, fryseren og matskuffen. Bildene brukes bare til å lese hva som er der, og lagres ikke.</p></div>
+  <div class="head"><div><h2>Hva har dere hjemme?</h2><p class="mut">Ta bilder av kjøleskapet, fryseren og matskuffen. Bildene blir liggende på denne enheten til du sier fra at bestillingen er gjennomført.</p></div>
   <div class="row"><button class="go" id="read">Les bildene</button><button data-go="2">Videre til handleliste</button></div></div>
   <div id="m1"></div><div class="three" id="zones"></div>
 </section>
@@ -97,12 +109,13 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 <style>
 .list{border-top:1.5px solid var(--line)}
 .it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}
-.it input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--red)}.it.off b{text-decoration:line-through;opacity:.6}
+.it input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--red)}.it.off b,.it.off .amt{text-decoration:line-through;opacity:.6}
+.dag{display:grid;gap:4px;margin-top:10px}.dag h4{margin:0;font-size:17px;line-height:1.3}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
 .stack2{display:grid;gap:12px}.stack2 ul,.stack2 ol{margin:0 0 12px;padding-left:22px}
 </style>
 <section id="s2" hidden>
-  <div class="head"><div><h2>Handleliste og oppskrifter</h2><p class="mut">Mengdene regnes ut for alle som spiser, og det dere har hjemme trekkes fra.</p></div>
+  <div class="head"><div><h2>Handleliste og oppskrifter</h2><p class="mut">Varene står dag for dag. Det dere har hjemme er strøket over, og blir ikke kjøpt.</p></div>
   <div class="row"><button class="go" id="make">Lag handleliste</button><button data-go="3">Videre til Oda</button></div></div>
   <label style="max-width:460px">Hvem spiser?<input id="who" maxlength="120"></label>
   <div id="m2"></div><div class="two" id="plan"></div>
@@ -111,6 +124,10 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 <style>
 .prod{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:12px}
 .prod .sel{grid-column:1/-1}.qty{display:flex;align-items:center;gap:4px}.qty button{width:44px;padding:0;font-size:20px}.qty b{min-width:1.6em;text-align:center}
+textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:8px 14px}
+.pickrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.votes{display:flex;gap:4px}.votes button{width:44px;padding:0}.votes button[aria-pressed=true]{background:var(--butter);border-color:var(--ink)}
+#ordered{white-space:normal;flex:0 1 auto}
+.fbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:10px}.fbrow input{grid-column:1/-1}
 .pr{font-weight:700;min-width:5.5em;text-align:right;font-variant-numeric:tabular-nums}
 .sum{background:var(--soft);border-radius:18px;padding:20px;display:grid;gap:12px;position:sticky;top:12px}.sum strong{font-size:40px;line-height:1}
 .sum table{width:100%;border-collapse:collapse;font-size:16px}.sum td{padding:3px 0;vertical-align:top}.sum td+td{text-align:right;white-space:nowrap;padding-left:12px}
@@ -121,8 +138,13 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
   <div class="head"><div><h2>Legg varene i Oda</h2><p class="mut">Først ser du forslag til varer og priser. Ingenting legges i handlekurven før du trykker på knappen, og du betaler selv hos Oda.</p></div>
   <div class="row"><button class="go" id="find">Finn varer hos Oda</button><button id="copy">Kopier handlelisten</button></div></div>
   <div id="m3"></div><div id="shop"></div>
+  <div id="after" class="zone" hidden></div>
+  <details id="fbBox"><summary>Tilbakemelding om varene</summary><div class="stack2" style="padding-bottom:14px">
+    <p class="mut">Tommel ned: varen foreslås ikke igjen. Tommel opp: varen velges først neste gang. Kommentarene tas med når nye varer velges.</p>
+    <label>Ønsker som alltid gjelder<textarea id="wish" maxlength="500" rows="2" placeholder="F.eks. laktosefri melk, ikke koriander, helst store pakker"></textarea></label>
+    <div id="fb"></div></div></details>
   <p class="mut">Appen fungerer med Oda, men er ikke laget av Oda.</p>
-  <details id="priv" hidden><summary>Personvern</summary><p>Når du logger inn, får appen lov til å søke i varer og lese og endre handlekurven din hos Oda. Passordet skriver du bare hos Oda. Tilgangen lagres kryptert på appens egen tjener hos Cloudflare, og slettes når du logger ut eller etter 60 dager uten bruk. Bildene sendes til Cloudflares AI-tjeneste for å bli lest, og appen lagrer dem ikke. Middager og handlelister ligger bare i nettleseren din.</p></details>
+  <details id="priv" hidden><summary>Personvern</summary><p>Når du logger inn, får appen lov til å søke i varer og lese og endre handlekurven din hos Oda. Passordet skriver du bare hos Oda. Tilgangen lagres kryptert på appens egen tjener hos Cloudflare, og slettes når du logger ut eller etter 60 dager uten bruk. Bildene sendes til Cloudflares AI-tjeneste for å bli lest, og tjeneren lagrer dem ikke. Bilder, middager, handlelister og tilbakemeldinger ligger bare i nettleseren din. Bildene slettes når du trykker på at bestillingen er gjennomført.</p></details>
 </section>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -162,7 +184,23 @@ const DISHES = [
 ["makaroniform","Makaroniform","Makaroni, falukorv, brokkoli, fløte, revet ost"],
 ["pulled-pork","Pulled pork i pita","Pulled pork pakke, pitabrød, salat, agurk"],
 ].map(([id,name,ing])=>({id,name,ing}));
-const SURPRISE={id:"overrask",name:"Overrask meg",ing:"Får en rett ut fra det dere har hjemme"};
+const SURPRISE={id:"overrask",name:"Overrask meg",ing:"En ny og veldig enkel rett. Mandag blir det alltid pasta"};
+/* Reserveretter til «Overrask meg». Brukes når oppskriftstjenesten ikke svarer, eller foreslår noe som ikke passer.
+   Hver linje: navn, minutter, ingredienser (vare=mengde til 4), steg. Retter med pasta i navnet brukes på mandag. */
+const BACKUP=[
+["Kremet tomatpasta",20,"Pasta=400 g|Hakkede tomater=1 boks|Kremost=100 g|Hvitløk=2 fedd|Parmesan=50 g","Kok pastaen etter pakken.|Fres hvitløken i litt olje, ha i tomatene og la det koke i 8 minutter.|Rør inn kremosten, vend inn pastaen og topp med parmesan."],
+["Pasta med pølse og erter",20,"Pasta=400 g|Wienerpølser=8 stk|Frosne erter=200 g|Matfløte=3 dl|Revet ost=100 g","Kok pastaen, og ha i ertene det siste minuttet.|Skjær pølsene i biter og stek dem gylne.|Ha i fløte og ost, la det småkoke i 3 minutter og vend inn pasta og erter."],
+["Pasta med laks og sitron",25,"Pasta=400 g|Laksefilet=400 g|Crème fraîche=3 dl|Sitron=1 stk|Frosne erter=200 g","Kok pastaen, og ha i ertene det siste minuttet.|Skjær laksen i terninger og stek dem i 4 minutter.|Rør inn crème fraîche og sitronsaft, og vend inn pasta og erter."],
+["Tunfiskpasta med mais",15,"Pasta=400 g|Tunfisk på boks=2 bokser|Mais=1 boks|Crème fraîche=3 dl|Revet ost=100 g","Kok pastaen etter pakken.|Varm crème fraîche, tunfisk og mais i en kjele.|Vend inn pasta og ost."],
+["Baconpasta med brokkoli",20,"Pasta=400 g|Bacon=200 g|Brokkoli=1 stk|Matfløte=3 dl|Parmesan=50 g","Kok pastaen, og ha i brokkolien de siste 3 minuttene.|Stek baconet sprøtt.|Ha i fløten, la det koke opp og vend inn pasta, brokkoli og parmesan."],
+["Omelett med skinke og ost",15,"Egg=8 stk|Melk=1 dl|Kokt skinke=150 g|Revet ost=100 g|Brød=1 stk","Visp egg og melk sammen.|Hell i en varm panne med smør, og strø over skinke og ost.|Stek på middels varme under lokk i 8 minutter. Server med brød."],
+["Pølser med potetmos",20,"Grillpølser=8 stk|Potetmos=1 pose|Melk=2 dl|Frosne erter=300 g","Lag potetmosen etter pakken.|Stek pølsene gylne.|Kok ertene i 3 minutter og server alt sammen."],
+["Stekt ris med egg",20,"Ris=300 g|Egg=4 stk|Frossen wokblanding=400 g|Soyasaus=3 ss","Kok risen etter pakken.|Stek wokblandingen i 5 minutter, og skyv den til siden.|Stek eggene i samme panne, og rør inn ris og soyasaus."],
+["Ovnsbakt laks med ris",25,"Laksefilet=600 g|Ris=300 g|Brokkoli=1 stk|Lettrømme=1 beger|Sitron=1 stk","Stek laksen på 200 grader i 15 minutter.|Kok ris og brokkoli.|Server med rømme og sitron."],
+["Enkel kyllinggryte",25,"Kyllingfilet=600 g|Kokosmelk=1 boks|Mild currypasta=2 ss|Paprika=1 stk|Ris=300 g","Kok risen etter pakken.|Stek kylling i biter i 5 minutter, og ha i paprika og currypasta.|Hell i kokosmelken og la det småkoke i 10 minutter."],
+["Fiskepinner med potetmos",20,"Fiskepinner=16 stk|Potetmos=1 pose|Melk=2 dl|Gulrot=4 stk","Stek fiskepinnene etter pakken.|Lag potetmosen etter pakken.|Riv gulrøttene og server alt sammen."],
+["Potetsuppe med bacon",25,"Potet=800 g|Bacon=150 g|Purre=1 stk|Matfløte=2 dl|Grønnsaksbuljong=1 terning","Kok poteter og purre i biter i 1 liter vann med buljong i 15 minutter.|Stek baconet sprøtt.|Kjør suppen glatt med fløten og topp med bacon."],
+].map(([name,minutes,ing,steps])=>({name,minutes,steps:steps.split("|"),ingredients:ing.split("|").map(x=>{const[n,a]=x.split("=");return{name:n,search:n,amount:a}})}));
 const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const ZONES=[["fridge","Kjøleskap"],["freezer","Fryser"],["pantry","Matskuff"]];
 const STORE="Oda"; // må være helt likt navnet på koblingen i Claude
@@ -264,11 +302,13 @@ const blank=()=>({t:0,days:{},stock:{fridge:[],freezer:[],pantry:[]},who:"4 pers
 
 let mon=monday(new Date(),1), key, S=blank(), sel=0, step=0, busy=false;
 let extra=read("middag-retter",{});            // egne retter og egne bilder
-let shots={fridge:[],freezer:[],pantry:[]};    // bilder, bare i minnet
+let shots={fridge:[],freezer:[],pantry:[]};    // bilder, lagres på enheten til bestillingen er gjennomført
+let fb=read("middag-tilbakemelding",{});       // tilbakemeldinger: varenummer -> {name,q,vote,note,t}
+let wish=read("middag-onsker","");             // ønsker som alltid gjelder
 let shop=null;                                 // varer og handlekurv, bare i minnet
 let db=null, ask=null, mcp=null, assets=null, imgMax=10, ready=false, own=false, unsub=null, timer=0;
 
-const all=()=>[...DISHES,...Object.entries(extra).filter(([,v])=>v.name).map(([id,v])=>({id,name:v.name,ing:v.ing}))];
+const all=()=>[...DISHES,...Object.entries(extra).filter(([,v])=>v.name).map(([id,v])=>({id,name:v.name,ing:v.ing}))].sort((a,b)=>a.name.localeCompare(b.name,"nb"));
 const dish=id=>id==="overrask"?SURPRISE:all().find(d=>d.id===id);
 const pic=id=>{const p=extra[id]?.photo;return p&&(/^data:image\//.test(p)||/^[\w-]+$/.test(p))?`<img class="dish" alt="" src="${p.startsWith("data:")?esc(p):"/_blob/"+p}">`:art(id)};
 
@@ -289,44 +329,82 @@ const sig=()=>JSON.stringify([S.days,S.stock,S.who]);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 const msg=(i,html)=>{$("m"+i).innerHTML=html?`<p class="msg" role="status">${html}</p>`:""};
 
+/* ---------- Bilder som blir liggende ---------- */
+const store=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open("ukens-middager",1);o.onupgradeneeded=()=>o.result.createObjectStore("bilder");o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{const d=o.result,t=d.transaction("bilder",mode),q=f(t.objectStore("bilder"));t.oncomplete=()=>{d.close();res(q.result)};t.onerror=t.onabort=()=>{d.close();rej(t.error)}}});
+const shotsLoaded=(async()=>{try{const d=await store("readonly",b=>b.get("alle"));for(const[z]of ZONES){const old=arr(d?.[z]).map(buf=>{const blob=new Blob([buf],{type:"image/jpeg"});return{buf,blob,url:URL.createObjectURL(blob)}});shots[z]=[...old,...shots[z]]}}catch{}})();
+async function saveShots(){await shotsLoaded;try{await store("readwrite",b=>b.put(Object.fromEntries(ZONES.map(([z])=>[z,shots[z].map(s=>s.buf)])),"alle"))}catch{toast("Fikk ikke lagret bildene. De forsvinner når du lukker appen.")}}
+const shotCount=()=>ZONES.reduce((n,[z])=>n+shots[z].length,0);
+
+/* ---------- Tilbakemeldinger om varer ---------- */
+const vote=id=>fb[id]?.vote||0;
+const saveFb=()=>write("middag-tilbakemelding",fb);
+const votes=(id,name)=>`<span class="votes"><button data-vote="1" data-id="${esc(id)}" aria-pressed="${vote(id)>0}" aria-label="Liker ${esc(name)}">👍</button><button data-vote="-1" data-id="${esc(id)}" aria-pressed="${vote(id)<0}" aria-label="Liker ikke ${esc(name)}">👎</button></span>`;
+const opinions=()=>Object.values(fb).filter(f=>f.vote||f.note).sort((a,b)=>b.t-a.t).slice(0,60).map(f=>({vare:f.q,produkt:f.name,mening:f.vote>0?"likte":f.vote<0?"likte ikke":"",kommentar:f.note||""}));
+function drawFb(){
+  if(document.activeElement!==$("wish"))$("wish").value=wish;
+  const l=Object.entries(fb).sort((a,b)=>b[1].t-a[1].t||a[1].name.localeCompare(b[1].name,"nb"));
+  $("fb").innerHTML=l.map(([id,f])=>`<div class="fbrow"><b>${esc(f.name)}</b><span class="row" style="flex-wrap:nowrap;gap:4px">${votes(id,f.name)}<button data-unfb="${esc(id)}" aria-label="Fjern ${esc(f.name)} fra listen">×</button></span><input data-note="${esc(id)}" value="${esc(f.note)}" maxlength="200" placeholder="Kommentar, f.eks. for stor pakke" aria-label="Kommentar om ${esc(f.name)}"></div>`).join("")||`<p>Varene dukker opp her når du har lagt dem i handlekurven. Du kan også trykke 👍 eller 👎 på forslagene.</p>`}
+function giveVote(id,v){
+  const l=shop?.lines.find(l=>String(l.pid)===id),p=l&&prod(l),old=fb[id]||{name:p?.name||"",q:l?.q||"",note:""};
+  fb[id]={...old,vote:old.vote===v?0:v,t:old.t||Date.now()};if(!fb[id].vote&&!old.note&&!old.bought)delete fb[id];saveFb();
+  if(vote(id)<0&&p&&!shop.done){for(const x of shop.lines)if(String(x.pid)===id){x.pid=null;guess(x);x.qty=x.qty||1;x.why=x.pid?"Byttet fordi du ga tommel ned.":"Fant ingen annen vare."}toast("Den varen foreslås ikke igjen")}
+  else toast(vote(id)>0?"Velges først neste gang":vote(id)<0?"Den varen foreslås ikke igjen":"Tilbakemeldingen er fjernet");
+  draw()}
+
 /* ---------- Visning ---------- */
-function draw(){drawWeek();drawSteps();[drawDishes,drawZones,drawPlan,drawShop][step]()}
+function draw(){document.body.classList.toggle("velg",!step);drawWeek();drawMini();drawSteps();[drawDishes,drawZones,drawPlan,drawShop][step]()}
+const surprise=i=>S.days[i]==="overrask"&&S.plan?.sig===sig()?S.plan.dinners.find(x=>+x.day===i):null;
+const dayName=i=>(surprise(i)||dish(S.days[i]))?.name||"";
+let weekGone=false; // sant når ukas tallerkener er rullet ut av syne
+function drawMini(){
+  $("mini").hidden=!!step||!weekGone;if($("mini").hidden)return;
+  $("mini").firstElementChild.innerHTML=DAYS.map((n,i)=>{const id=S.days[i],t=dayName(i);return`<button data-day="${i}" class="${i===sel?"on":""}" aria-pressed="${i===sel}" aria-label="${n}: ${esc(t||"ikke valgt")}"><b>${n.slice(0,3)}</b>${id?pic(id):art("")}<span class="nm">${esc(t||"–")}</span></button>`}).join("")}
+new IntersectionObserver(l=>{const e=l[l.length-1];weekGone=!e.isIntersecting&&e.boundingClientRect.top<0;drawMini()}).observe($("week"));
 function drawWeek(){
   $("wk").textContent="Uke "+isoWeek(mon)[1]+", "+short(mon);
   const old=$("week").scrollLeft;
-  $("week").innerHTML=DAYS.map((n,i)=>{const id=S.days[i],d=dish(id),p=id==="overrask"&&S.plan?.sig===sig()&&S.plan.dinners.find(x=>+x.day===i);
-    return`<div class="day ${i===sel&&!step?"on":""}"><button class="pick" data-day="${i}" aria-pressed="${i===sel}">${id?pic(id):art("")}<span class="lab"><b>${n} ${dayDate(i).getDate()}.</b>${esc(p?p.name:d?d.name:"Ikke valgt")}</span></button>${id?`<button class="x" data-clear="${i}" aria-label="Fjern middag ${n}">×</button>`:""}</div>`}).join("");
+  $("week").innerHTML=DAYS.map((n,i)=>{const id=S.days[i];
+    return`<div class="day ${i===sel&&!step?"on":""}"><button class="pick" data-day="${i}" aria-pressed="${i===sel}">${id?pic(id):art("")}<span class="lab"><b>${n} ${dayDate(i).getDate()}.</b>${esc(dayName(i)||"Ikke valgt")}</span></button>${id?`<button class="x" data-clear="${i}" aria-label="Fjern middag ${n}">×</button>`:""}</div>`}).join("");
   $("week").scrollLeft=old}
 function drawAcct(){$("acct").innerHTML=!own?"":mcp?`<button id="logout">Logg ut av Oda</button>`:loginBtn();$("priv").hidden=!own}
 function drawSteps(){drawAcct();
   $("steps").innerHTML=["Middager","Bilder","Handleliste","Oda"].map((n,i)=>`<button data-go="${i}" ${i===step?"aria-current=step":""}>${n}</button>`).join("");
   for(let i=0;i<4;i++)$("s"+i).hidden=i!==step}
 function drawDishes(){
-  $("target").textContent="Velger for "+DAYS[sel].toLowerCase()+" "+short(dayDate(sel));
+  $("target").textContent="Velger for "+DAYS[sel].toLowerCase()+(dayName(sel)?": "+dayName(sel):" "+short(dayDate(sel)));
   const q=$("q").value.trim().toLowerCase();
   const l=[SURPRISE,...all()].filter(d=>!q||(d.name+" "+d.ing).toLowerCase().includes(q));
   $("dishes").innerHTML=l.map(d=>`<div class="card"><button class="pick" data-dish="${esc(d.id)}"><span class="plate">${pic(d.id)}</span><span><h3>${esc(d.name)}</h3><small>${esc(d.ing)}</small></span></button>${d.id==="overrask"?"":`<label class="cam" title="Bruk eget bilde">${CAM}<span class="sr">Eget bilde av ${esc(d.name)}</span><input class="sr" type="file" accept="image/*" data-photo="${esc(d.id)}"></label>`}</div>`).join("")||`<p>Ingen retter passer til søket. Du kan legge til en egen rett under.</p>`}
 $("zones").innerHTML=ZONES.map(([z,n])=>`<div class="zone"><h3>${n}</h3><div class="shots"><label class="shoot snap"><span>${CAM}<br>Ta bilde</span><input id="snap-${z}" type="file" accept="image/*" capture="environment" data-shot="${z}" aria-label="Ta bilde av ${n.toLowerCase()}"></label><label class="shoot"><span>${PICS}<br>Velg bilder</span><input id="shot-${z}" type="file" accept="image/*" multiple data-shot="${z}" aria-label="Velg bilder av ${n.toLowerCase()}"></label></div><div id="z-${z}" class="zone-in"></div>
     <form class="row" data-add="${z}" style="flex-wrap:nowrap"><input id="add-${z}" aria-label="Legg til vare i ${n.toLowerCase()}" placeholder="Legg til vare" maxlength="80"><button>Legg til</button></form></div>`).join("");
 function drawZones(){
-  const n=ZONES.reduce((s,[z])=>s+shots[z].length,0);$("read").disabled=busy||!n;$("read").textContent=n?`Les ${n} ${n===1?"bilde":"bilder"}`:"Les bildene";
+  const n=shotCount();$("read").disabled=busy||!n;$("read").textContent=n?`Les ${n} ${n===1?"bilde":"bilder"}`:"Les bildene";
   for(const[z]of ZONES)$("z-"+z).innerHTML=`${shots[z].length?`<div class="thumbs">${shots[z].map((s,i)=>`<button data-unshot="${z}:${i}" aria-label="Fjern bilde ${i+1}"><img src="${s.url}" alt=""><i>×</i></button>`).join("")}</div>`:""}
     ${S.stock[z].length?`<div class="chips">${S.stock[z].map((s,i)=>`<button data-unstock="${z}:${i}" aria-label="Fjern ${esc(s.name)}">${esc(s.name)}${s.amount?", "+esc(s.amount):""} ×</button>`).join("")}</div>`:`<p class="mut">Ingen varer lagt inn ennå.</p>`}`}
 function drawPlan(){
   const P=S.plan,n=Object.keys(S.days).length;$("make").disabled=busy||!n;if(document.activeElement!==$("who"))$("who").value=S.who;
   if(!P){$("plan").innerHTML=`<p>${n?"Trykk på «Lag handleliste», så lages listen for "+n+(n===1?" middag.":" middager."):"Velg minst én middag først."}</p>`;return}
-  const left=P.shopping.filter(x=>!x.done).length;
-  $("plan").innerHTML=`<div class="stack2"><h3>${left} varer å handle</h3>${P.sig!==sig()?`<p class="msg">Uka er endret siden listen ble laget. Lag handlelisten på nytt.</p>`:""}
-   <div class="list">${P.shopping.map((x,i)=>`<label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b><br><span class="mut">${esc(arr(x.for).join(", "))}</span></span><span>${esc(x.amount)}</span></label>`).join("")}</div>
-   <p class="mut">Kryss av det dere ikke trenger å kjøpe.</p>
+  const n2=items().length,line=(x,i)=>`<label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b>${x.home?`<br><span class="mut">Har hjemme: ${esc(x.home)}</span>`:x.for?`<br><span class="mut">${esc(arr(x.for).join(", "))}</span>`:""}</span><span class="amt">${esc(x.amount)}</span></label>`;
+  const group=(title,f)=>{const l=P.shopping.map((x,i)=>f(x)?line(x,i):"").join("");return l?`<div class="dag"><h4>${esc(title)}</h4><div class="list">${l}</div></div>`:""};
+  $("plan").innerHTML=`<div class="stack2"><h3>${n2} ${n2===1?"vare":"varer"} å handle</h3>${P.sig!==sig()?`<p class="msg">Uka er endret siden listen ble laget. Lag handlelisten på nytt.</p>`:""}
+   <p class="mut">Strøket over betyr at dere har det, og at det ikke blir kjøpt. Trykk på en vare for å endre det. Like varer slås sammen når de skal kjøpes.</p>
+   ${P.dinners.map(d=>group(DAYS[d.day]+": "+d.name,x=>x.day===d.day)).join("")}${group("Andre varer",x=>x.day==null)}
    <form class="row" id="addItem" style="flex-wrap:nowrap"><input id="newItem" aria-label="Legg til vare" placeholder="Legg til vare, f.eks. melk 2 l" maxlength="80"><button>Legg til</button></form>
-   ${P.have.length?`<details><summary>Brukes fra det dere har (${P.have.length})</summary><ul>${P.have.map(x=>`<li>${esc(x.name)}${x.amount?", "+esc(x.amount):""}</li>`).join("")}</ul></details>`:""}</div>
-   <div class="stack2"><h3>Middagene</h3>${P.dinners.map(d=>`<details><summary>${esc(DAYS[d.day]||"")}: ${esc(d.name)}${d.minutes?`, ${esc(d.minutes)} min`:""}</summary><ul>${arr(d.ingredients).map(x=>`<li>${esc(x.amount)} ${esc(x.name)}</li>`).join("")}</ul>${arr(d.steps).length?`<ol>${d.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}${d.thaw?`<p><b>Ta ut av fryseren om morgenen:</b> ${esc(d.thaw)}</p>`:""}</details>`).join("")}
+   </div>
+   <div class="stack2"><h3>Middagene</h3>${P.dinners.map(d=>`<details><summary>${esc(DAYS[d.day]||"")}: ${esc(d.name)}${d.minutes?`, ${esc(d.minutes)} min`:""}</summary>${d.four?`<p class="mut">Mengdene er til 4 personer.</p>`:""}<ul>${arr(d.ingredients).map(x=>`<li>${esc(x.amount)} ${esc(x.name)}</li>`).join("")}</ul>${arr(d.steps).length?`<ol>${d.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}${d.thaw?`<p><b>Ta ut av fryseren om morgenen:</b> ${esc(d.thaw)}</p>`:""}</details>`).join("")}
    ${arr(P.tips).map(t=>`<p class="msg">${esc(t)}</p>`).join("")}</div>`}
 
-const items=()=>arr(S.plan?.shopping).filter(x=>!x.done);
+// Legger sammen mengder: «600 g» og «400 g» blir «1000 g». Ulike enheter skrives etter hverandre.
+const total=l=>{l=l.filter(Boolean);const m=l.map(a=>a.match(/^(\d+(?:[.,]\d+)?)\s*([^\d\s/+,.-][^\d/+,-]*)?$/));
+  return l.length>1&&m.every(x=>x&&(x[2]||"").trim()===(m[0][2]||"").trim())?`${String(Math.round(m.reduce((s,x)=>s+num(x[1]),0)*100)/100).replace(".",",")} ${m[0][2]||""}`.trim():l.join(" + ")};
+// Det som skal kjøpes: like varer fra flere dager blir én linje
+const items=()=>{const m=new Map;for(const x of arr(S.plan?.shopping)){if(x.done)continue;const k=(x.search||x.name).trim().toLowerCase();if(m.has(k))m.get(k).all.push(x.amount);else m.set(k,{name:x.name,search:x.search,all:[x.amount]})}
+  return[...m.values()].map(x=>({name:x.name,search:x.search,amount:total(x.all)}))};
 const odaLink=q=>"https://oda.com/no/search/products/?q="+encodeURIComponent(q);
 function drawShop(){
+  drawFb();const pics=shotCount();$("after").hidden=!pics&&!shop?.done;
+  $("after").innerHTML=`<h3>Har du betalt hos Oda?</h3><p class="mut">Appen kan ikke se når du har betalt. ${pics?"Bildene blir liggende til du trykker her.":""}</p><div class="row"><button id="ordered">Bestillingen er gjennomført${pics?`, slett ${pics} ${pics===1?"bilde":"bilder"}`:""}</button></div>`;
   $("find").hidden=!mcp;$("find").disabled=busy||!items().length;$("copy").disabled=!items().length;
   if(!items().length){if(own&&!mcp)msg(3,"Du kan logge inn hos Oda allerede nå. "+loginBtn());$("shop").innerHTML=`<p>Lag handlelisten først, så finner vi varene her.</p>`;return}
   if(!shop){
@@ -335,11 +413,13 @@ function drawShop(){
   const L=shop.lines,sum=L.reduce((s,l)=>s+(l.pid?l.qty*num(prod(l).price):0),0),n=L.reduce((s,l)=>s+(l.pid?l.qty:0),0),c=shop.cart;
   $("shop").innerHTML=`<div class="shop"><div class="list">${L.map((l,i)=>{const p=prod(l);return`<div class="prod"><span><b>${esc(l.name)}</b> <span class="mut">trenger ${esc(l.need||"ukjent mengde")}</span></span>
     ${p?`<span class="qty"><button data-q="${i}:-1" aria-label="Færre ${esc(l.name)}">−</button><b>${l.qty}</b><button data-q="${i}:1" aria-label="Flere ${esc(l.name)}">+</button></span><span class="pr">${kr(l.qty*num(p.price))}</span>`:`<span></span><span></span>`}
-    <div class="sel">${l.cands.length?`<select id="p${i}" data-p="${i}" aria-label="Vare for ${esc(l.name)}"><option value="">Ikke kjøp denne</option>${l.cands.map(k=>`<option value="${esc(k.id)}" ${k.id===l.pid?"selected":""} ${ok(k)?"":"disabled"}>${esc(k.name)}, ${kr(num(k.price))}${k.previously_bought?" (kjøpt før)":""}${ok(k)?"":" (utsolgt)"}</option>`).join("")}</select>`:`Fant ingen vare. <a target="_blank" rel="noopener" href="${esc(odaLink(l.name))}">Søk hos Oda</a>`}
+    <div class="sel">${l.cands.length?`<div class="${p?"pickrow":""}"><select id="p${i}" data-p="${i}" aria-label="Vare for ${esc(l.name)}"><option value="">Ikke kjøp denne</option>${l.cands.map(k=>`<option value="${esc(k.id)}" ${k.id===l.pid?"selected":""} ${ok(k)?"":"disabled"}>${esc(k.name)}, ${kr(num(k.price))}${k.previously_bought?" (kjøpt før)":""}${vote(k.id)>0?" 👍":vote(k.id)<0?" 👎":""}${ok(k)?"":" (utsolgt)"}</option>`).join("")}</select>${p?votes(p.id,p.name):""}</div>`:`Fant ingen vare. <a target="_blank" rel="noopener" href="${esc(odaLink(l.name))}">Søk hos Oda</a>`}
     <p class="mut">${p?esc(p.description)+" · "+esc(p.unit_price)+" "+esc(p.unit_name)+(/^https:\/\//.test(p.url||"")?` · <a target="_blank" rel="noopener" href="${esc(p.url)}">Se varen</a>`:""):""}${l.why?" "+esc(l.why):""}${p&&inCart(p.id)?` <b>Ligger allerede i kurven: ${inCart(p.id)}.</b>`:""}</p></div></div>`}).join("")}</div>
    <aside class="sum">${shop.done?`<h3>${esc(shop.done.title)}</h3>${shop.done.rows.length?`<table>${shop.done.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.res)}</td></tr>`).join("")}</table>`:""}`:`<h3>Forslag, ikke lagt til ennå</h3><strong>${kr(sum)}</strong><span>${n} varer før rabatt, pant og levering</span><button class="go" id="add" ${busy||!n?"disabled":""}>Legg ${n} varer i handlekurven</button>`}
    ${c?`<h3>Handlekurven hos Oda nå</h3><table>${[["Varer",c.product_quantity_count],["Delsum",c.total_breakdown?.subtotal],["Rabatter",c.total_breakdown?.product_discounts],["Kupong",c.total_breakdown?.coupon_discount],["Pant",c.total_breakdown?.bottle_deposit],["Emballasje",c.total_breakdown?.packaging],["Tillegg",c.total_breakdown?.surcharge],["Levering",c.total_breakdown?.delivery_fee],["Totalt",c.total_gross_amount]].filter(r=>r[1]!=null&&(num(r[1])||r[0]==="Totalt"||r[0]==="Varer")).map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>${arr(c.validation_messages).map(m=>`<p class="msg">${esc(m)}</p>`).join("")}${/^https:\/\//.test(c.url||"")?`<a target="_blank" rel="noopener" href="${esc(c.url)}">Åpne handlekurven og betal hos Oda</a>`:""}<p class="mut">Ingenting er bestilt før du har fullført hos Oda.</p>`:""}</aside></div>`}
 const ok=p=>p.availability?.is_available!==false;
+// Uten hjelp fra AI: først det du har likt, så det du har kjøpt før, så første treff. Aldri tommel ned.
+const guess=l=>{const a=l.cands.filter(k=>ok(k)&&vote(k.id)>=0),p=a.find(k=>vote(k.id)>0)||a.find(k=>k.previously_bought)||a[0];if(p)l.pid=p.id};
 const prod=l=>l.cands.find(k=>k.id===l.pid);
 const cartQty=c=>{const m={};for(const g of arr(c?.groups))for(const it of arr(g.items)){const id=it.product?.id;if(id!=null)m[id]=(m[id]||0)+Number(it.quantity||0)}return m};
 const inCart=id=>cartQty(shop?.cart)[id]||0;
@@ -367,15 +447,27 @@ Svar bare med JSON: {"fridge":[{"name":"Rømme","amount":"1 beger"}],"freezer":[
     save();msg(1,`Fant ${n} varer. Se over listene, trykk på en vare for å fjerne den, og legg til det som mangler.`)
   }catch(e){msg(1,aiErr(e))}});
 
-function simplePlan(){ // uten Claude: ingrediensene rett fra middagslisten
-  const m=new Map,have=[],stock=ZONES.flatMap(([z])=>S.stock[z]),dinners=[];
-  for(const[i,id]of Object.entries(S.days)){let d=dish(id);if(!d)continue;
-    if(id==="overrask"){const free=DISHES.filter(x=>!Object.values(S.days).includes(x.id)&&!dinners.some(y=>y.id===x.id));d=free[Math.floor(Math.random()*free.length)]}
-    const ing=d.ing.split(",").map(s=>s.trim()).filter(Boolean);dinners.push({id:d.id,day:+i,name:d.name,ingredients:ing.map(name=>({name,amount:""})),steps:[]});
-    for(const name of ing){const k=name.toLowerCase(),h=stock.find(s=>s.name.toLowerCase()===k);if(h){if(!have.includes(h))have.push(h)}else if(m.has(k))m.get(k).for.push(d.name);else m.set(k,{name,search:name,amount:"",for:[d.name]})}}
-  S.plan={sig:sig(),dinners,shopping:[...m.values()],have,tips:[]};shop=null;save()}
+const words=t=>" "+String(t).toLowerCase().replace(/[^a-zæøåéèêîü0-9]+/g," ").trim()+" ";
+const isPasta=d=>/pasta|spag|makaron|penne|fusilli|tagliatelle|farfalle|rigatoni|linguin|fettuc|tortellini|ravioli|lasagne/i.test(d.name);
+// En overraskelse kan ikke være en av rettene i listen, eller en annen overraskelse samme uke
+const taken=(name,used)=>[...all().map(d=>d.name),...used].some(n=>words(name).includes(words(n)));
+function backup(day,used){
+  const free=BACKUP.filter(d=>isPasta(d)===(day===0)&&!taken(d.name,used)),from=free.length?free:BACKUP.filter(d=>isPasta(d)===(day===0));
+  return{...JSON.parse(JSON.stringify(from[Math.floor(Math.random()*from.length)])),day,thaw:"",four:true}}
+// Handlelisten følger ukedagene. home = det dere har hjemme, som får strek over
+const listFrom=dinners=>dinners.flatMap(d=>d.ingredients.map(x=>({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),search:x.search||x.name,amount:x.amount,day:d.day,home:x.home||"",done:!!x.home})));
+const stockList=()=>ZONES.flatMap(([z])=>S.stock[z]);
+const stockText=s=>s.name+(s.amount?", "+s.amount:"");
+const atHome=name=>{const k=name.trim().toLowerCase(),h=stockList().find(s=>{const n=s.name.trim().toLowerCase();return n===k||n.endsWith(" "+k)});return h?stockText(h):""};
+function simplePlan(){ // uten innlogging: ingrediensene rett fra middagslisten
+  const dinners=[],used=[];
+  for(const[i,id]of Object.entries(S.days).sort((a,b)=>a[0]-b[0])){let d=dish(id);if(!d)continue;
+    if(id==="overrask"){d=backup(+i,used);used.push(d.name)}
+    else d={day:+i,name:d.name,steps:[],ingredients:d.ing.split(",").map(s=>s.trim()).filter(Boolean).map(name=>({name,search:name,amount:""}))};
+    d.ingredients.forEach(x=>x.home=atHome(x.name));dinners.push(d)}
+  S.plan={sig:sig(),dinners,shopping:listFrom(dinners),tips:[]};shop=null;save()}
 
-const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id));if(!days.length)return;
+const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id)).sort((a,b)=>a[0]-b[0]);if(!days.length)return;
   if(!ask){simplePlan();draw();return msg(2,own?"Dette er en enkel liste uten mengder. Logg inn hos Oda for å få mengder og oppskrifter. "+loginBtn():"Dette er en enkel liste uten mengder. "+HERE)}
   return run(2,"Regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
   try{
@@ -384,18 +476,26 @@ Spiser: ${S.who}
 Middager (day 0=mandag ... 6=søndag): ${JSON.stringify(days.map(([d,id])=>id==="overrask"?{day:+d,overrask:true}:{day:+d,rett:dish(id).name,ingredienser:dish(id).ing}))}
 Har hjemme: ${JSON.stringify(Object.fromEntries(ZONES.map(([z,n])=>[n,S.stock[z].map(({name,amount})=>({name,amount}))])))}
 Regler:
-- For "overrask" velger du en barnevennlig rett som bruker mest mulig av det de har hjemme, og som ikke likner ukens andre retter.
-- Følg ingredienslisten til hver rett, med nøyaktige mengder som er nok til alle. Der listen sier "eller" eller "/", velg det de har hjemme, ellers ett alternativ.
-- Trekk fra det de har hjemme når mengden er nok. Er du usikker på om det er nok, sett varen på handlelisten.
-- Slå sammen like ingredienser på tvers av middagene til én linje med samlet mengde, så lite går til spille.
-- "search" er et kort søkeord i en norsk nettbutikk, uten mengde. Behold merkenavn som Toro og Dolmio.
+- For "overrask" finner du på en veldig enkel rett: høyst 6 ingredienser, høyst 4 korte steg og høyst 25 minutter. Den skal stå i stil med rettene familien pleier å lage, altså barnevennlig hverdagsmat, men den skal IKKE være en av disse eller en variant av dem: ${all().map(d=>d.name).join(", ")}. Alle overraskelsene skal være ulike. Bruk gjerne det de har hjemme.
+- Er day 0 (mandag) "overrask", skal det være en pastarett med ordet pasta i navnet. På andre dager skal "overrask" ikke være pasta.
+- Følg ingredienslisten til hver av de andre rettene, med nøyaktige mengder som er nok til alle. Der listen sier "eller" eller "/", velg det de har hjemme, ellers ett alternativ.
+- Hver middag skal ha alle sine egne ingredienser med mengde, også når samme vare brukes en annen dag og også når de har den hjemme.
+- "hjemme": navnet på varen nøyaktig slik det står under Har hjemme, hvis de har nok av den. Gå gjennom dagene i rekkefølge, og regn med at det som brukes mandag ikke er igjen til tirsdag. Har de den ikke, eller er du usikker på om det er nok, skriver du "".
+- "search" er et kort søkeord i en norsk nettbutikk, uten mengde. Bruk nøyaktig samme søkeord når samme vare går igjen flere dager. Behold merkenavn som Toro og Dolmio.
 - "steps": 3 til 7 korte steg med mengder i. "thaw": hva som må tas ut av fryseren om morgenen, ellers "".
-- "tips": høyst to korte tips, minst ett om en rett som passer å lage i stor porsjon.
-- Kontroller til slutt at alle ingredienser i alle middager finnes enten i shopping eller i have.
-Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g"}],"steps":["..."],"thaw":""}],"shopping":[{"name":"Kjøttdeig","search":"kjøttdeig","amount":"600 g","for":["Taco"]}],"have":[{"name":"Rømme","amount":"1 beger"}],"tips":["..."]}`,{cache:false});
-    const txt=x=>({...x,name:String(x.name),amount:String(x.amount??"")});
-    const plan={sig:sig(),dinners:arr(out?.dinners).filter(d=>d?.name&&DAYS[d.day]).map(d=>({...d,day:+d.day,ingredients:arr(d.ingredients).filter(x=>x?.name).map(txt),steps:arr(d.steps).map(String)})).sort((a,b)=>a.day-b.day),shopping:arr(out?.shopping).filter(x=>x?.name).map(x=>({...txt(x),search:String(x.search||x.name),for:arr(x.for).map(String)})),have:arr(out?.have).filter(x=>x?.name).map(txt),tips:arr(out?.tips).map(String)};
-    if(!plan.dinners.length)throw{code:"invalid_json"};
+- "tips": høyst to korte tips, minst ett om en rett som passer å lage i stor porsjon.${wish?`
+- Familiens faste ønsker: ${wish}`:""}
+Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g","search":"kjøttdeig","hjemme":""}],"steps":["..."],"thaw":""}],"tips":["..."]}`,{cache:false});
+    // Tror bare på «hjemme» når varen faktisk står i listen over det dere har
+    const homeOf=v=>{const k=String(v||"").trim().toLowerCase(),h=k&&stockList().find(s=>s.name.trim().toLowerCase()===k||stockText(s).toLowerCase()===k);return h?stockText(h):""};
+    let dinners=arr(out?.dinners).filter((d,i,l)=>d?.name&&S.days[d.day]&&l.findIndex(x=>+x?.day===+d.day)===i).map(d=>({...d,name:String(d.name),day:+d.day,ingredients:arr(d.ingredients).filter(x=>x?.name).map(x=>({name:String(x.name),amount:String(x.amount??""),search:String(x.search||x.name),home:homeOf(x.hjemme)})),steps:arr(d.steps).map(String)})).filter(d=>d.ingredients.length);
+    if(!dinners.length)throw{code:"invalid_json"};
+    // Overraskelser som mangler, likner rettene i listen eller ikke er pasta på mandag, byttes med en reserverett
+    const used=[];for(const[i,id]of days)if(id==="overrask"){const d=dinners.find(x=>x.day===+i);
+      if(d&&!taken(d.name,used)&&(+i||isPasta(d)))used.push(d.name);
+      else{const b=backup(+i,used);b.ingredients.forEach(x=>x.home=atHome(x.name));used.push(b.name);dinners=[...dinners.filter(x=>x!==d),b]}}
+    dinners.sort((a,b)=>a.day-b.day);
+    const plan={sig:sig(),dinners,shopping:listFrom(dinners),tips:arr(out?.tips).map(String)};
     const miss=days.filter(([d])=>!plan.dinners.some(x=>x.day===+d)).map(([d])=>DAYS[d].toLowerCase());
     S.plan=plan;shop=null;save();msg(2,miss.length?"Obs: Listen mangler middagen for "+miss.join(", ")+". Lag den på nytt.":"")
   }catch(e){msg(2,aiErr(e))}})};
@@ -405,24 +505,27 @@ const findProducts=()=>run(3,"Leter etter varer hos Oda …",async()=>{
   let cart,found=[];
   try{
     cart=await oda("get_cart",{});
-    const qs=[...new Set(want.map(w=>w.q))];
+    // Søker også opp varer du har likt, så de er med selv om de ikke er blant de første treffene
+    for(const w of want)w.liked=Object.entries(fb).filter(([,f])=>f.vote>0&&f.name&&f.q.toLowerCase()===w.q.toLowerCase()).slice(0,2).map(([id,f])=>({id,q:f.name.slice(0,80)}));
+    const qs=[...new Set(want.flatMap(w=>[w.q,...w.liked.map(x=>x.q)]))];
     for(let i=0;i<qs.length;i+=10){const part=qs.slice(i,i+10);const r=await oda("product_search",{queries:part,size:8});const l=arr(r?.result??r);part.forEach((q,j)=>found.push([q,arr((l.find(x=>x?.query===q)||l[j])?.products)]))}
   }catch(e){return msg(3,odaErr(e))}
   const by=new Map(found),have=cartQty(cart);
-  const lines=want.map(w=>({...w,cands:by.get(w.q)||[],pid:null,qty:1,why:""}));
+  const lines=want.map(w=>({...w,cands:(l=>[...w.liked.filter(x=>!l.some(k=>String(k.id)===x.id)).flatMap(x=>(by.get(x.q)||[]).filter(k=>String(k.id)===x.id)),...l])(by.get(w.q)||[]),pid:null,qty:1,why:""}));
   let note="";
-  const guess=l=>{const a=l.cands.filter(ok),p=a.find(k=>k.previously_bought)||a[0];if(p)l.pid=p.id};
   if(ask){msg(3,"Sammenligner pris, størrelse og hva dere pleier å kjøpe …");
     try{
-      const out=await ask.json(`Velg varer fra en nettbutikk til en handleliste. For hver linje: velg én vare fra kandidatene og hvor mange pakker som trengs for å dekke behovet.
-Prioriter: 1) varen passer til behovet, 2) kjøpt før (bought), 3) god kvalitet til fornuftig totalpris, vurder kilopris og matsvinn og ikke bare billigst. Velg null hvis ingen passer.
-Linjer: ${JSON.stringify(lines.map((l,i)=>({i,vare:l.name,behov:l.need,kandidater:l.cands.filter(ok).map(k=>({id:k.id,navn:k.name,om:String(k.description||"").slice(0,90),pris:k.price,enhetspris:k.unit_price+" "+k.unit_name,bought:!!k.previously_bought}))})))}
-Svar bare med JSON, én per linje i listen: [{"i":0,"id":123,"qty":2,"why":"kort grunn på norsk, høyst 10 ord"}]`,{cache:false});
+      const said=opinions(),make=len=>`Velg varer fra en nettbutikk til en handleliste. For hver linje: velg én vare fra kandidatene og hvor mange pakker som trengs for å dekke behovet.
+Prioriter: 1) varen passer til behovet, 2) familiens ønsker og tilbakemeldinger, 3) likt tidligere (likt), 4) kjøpt før (bought), 5) god kvalitet til fornuftig totalpris, vurder kilopris og matsvinn og ikke bare billigst. Velg null hvis ingen passer.
+${wish?`Faste ønsker: ${wish}\n`:""}${said.length?`Tidligere tilbakemeldinger: ${JSON.stringify(said)}\n`:""}Linjer: ${JSON.stringify(lines.map((l,i)=>({i,vare:l.name,behov:l.need,kandidater:l.cands.filter(k=>ok(k)&&vote(k.id)>=0).map(k=>({id:k.id,navn:k.name,...(len?{om:String(k.description||"").slice(0,len)}:{}),pris:k.price,enhetspris:k.unit_price+" "+k.unit_name,...(k.previously_bought?{bought:true}:{}),...(vote(k.id)>0?{likt:true}:{})}))})))}
+Svar bare med JSON, én per linje i listen: [{"i":0,"id":123,"qty":2,"why":"kort grunn på norsk, høyst 10 ord"}]`;
+      const out=await ask.json([90,40,0].map(make).find(t=>t.length<59000)||make(0),{cache:false}); // tjeneren tar imot høyst 60 000 tegn
       const got=new Map((Array.isArray(out)?out:arr(Object.values(out||{}).find(Array.isArray))).map(o=>[Number(o?.i),o]));
-      lines.forEach((l,i)=>{const o=got.get(i);if(!o)return guess(l);const p=l.cands.find(k=>String(k.id)===String(o.id)&&ok(k));if(p){l.pid=p.id;l.qty=Math.min(30,Math.max(1,Math.round(Number(o.qty))||1));l.why=String(o.why||"")}else if(o.id!=null){guess(l);l.why="Første treff, sjekk at den passer."}else l.why=String(o.why||"")})
+      lines.forEach((l,i)=>{const o=got.get(i);if(!o)return guess(l);const p=l.cands.find(k=>String(k.id)===String(o.id)&&ok(k)&&vote(k.id)>=0);if(p){l.pid=p.id;l.qty=Math.min(30,Math.max(1,Math.round(Number(o.qty))||1));l.why=String(o.why||"")}else if(o.id!=null){guess(l);l.why="Første treff, sjekk at den passer."}else l.why=String(o.why||"")})
     }catch(e){lines.forEach(guess);note="Fikk ikke sammenlignet varene, så dette er første treff. Sjekk antall og størrelse nøye."}
   }else{lines.forEach(guess);note="Sjekk antall og størrelse nøye. Appen har bare tatt første treff."}
   const used={};for(const l of lines)if(l.pid){const free=Math.max(0,(have[l.pid]||0)-(used[l.pid]||0)),take=Math.min(free,l.qty);used[l.pid]=(used[l.pid]||0)+take;l.qty-=take}
+  for(const l of lines)if(!l.pid&&l.cands.length&&l.cands.every(k=>vote(k.id)<0))l.why="Du har gitt tommel ned til alle treffene.";
   shop={cart,lines,done:null};
   const none=lines.filter(l=>!l.pid).length;
   msg(3,esc([note,none?none+(none===1?" vare mangler et forslag.":" varer mangler forslag."):"","Se over listen før du legger den i handlekurven."].filter(Boolean).join(" ")))});
@@ -436,6 +539,9 @@ const addToCart=()=>run(3,"Legger varene i handlekurven …",async()=>{
   shop.cart=after;const now=cartQty(after);let full=0;
   const rows=add.map(o=>{const d=(now[o.id]||0)-(before[o.id]||0);if(d>=o.qty)full++;return{name:o.name,res:d>=o.qty?"+"+o.qty:d>0?`+${d} av ${o.qty}`:"ikke lagt til"}});
   if(err&&!rows.some(r=>r.res!=="ikke lagt til"))return msg(3,odaErr(err)+" Handlekurven er lest på nytt, og ingen av varene ble lagt til.");
+  // Husk hva som ble kjøpt, så du kan gi tilbakemelding. Gamle varer uten tilbakemelding ryddes bort
+  const got=add.filter(o=>(now[o.id]||0)>(before[o.id]||0));
+  if(got.length){for(const id in fb)if(!fb[id].vote&&!fb[id].note)delete fb[id];const t=Date.now();for(const o of got)fb[o.id]={vote:0,note:"",...fb[o.id],name:o.name,q:shop.lines.find(l=>l.pid===o.id).q,t,bought:true};saveFb()}
   shop.done={title:full===add.length?"Alle varene ligger i kurven":`${full} av ${add.length} varer ble lagt til som ønsket`,rows};
   msg(3,full===add.length?"Handlekurven er lest på nytt, og alt er på plass.":"Noen varer mangler. Se listen under summen.")});
 
@@ -448,9 +554,12 @@ document.addEventListener("click",e=>{
   else if(d.day){sel=+d.day;if(step)go(0);else draw()}
   else if(d.clear){delete S.days[d.clear];sel=+d.clear;save();draw()}
   else if(d.dish){S.days[sel]=d.dish;toast(dish(d.dish).name+" på "+DAYS[sel].toLowerCase());sel=nextFree(sel+1);save();draw()}
-  else if(d.unshot){const[z,i]=d.unshot.split(":");URL.revokeObjectURL(shots[z][i].url);shots[z].splice(i,1);draw()}
+  else if(d.unshot){const[z,i]=d.unshot.split(":");URL.revokeObjectURL(shots[z][i].url);shots[z].splice(i,1);saveShots();draw()}
   else if(d.unstock){const[z,i]=d.unstock.split(":");S.stock[z].splice(i,1);save();draw()}
   else if(d.q&&!busy){const[i,n]=d.q.split(":"),l=shop.lines[i];l.qty=Math.max(0,Math.min(99,l.qty+ +n));shop.done=null;draw()}
+  else if(d.vote)giveVote(d.id,+d.vote);
+  else if(d.unfb){delete fb[d.unfb];saveFb();draw()}
+  else if(b.id==="ordered"){for(const[z]of ZONES){shots[z].forEach(s=>URL.revokeObjectURL(s.url));shots[z]=[]}saveShots();shop=null;$("fbBox").open=true;msg(3,"Bestillingen er gjennomført, og bildene er slettet. Når varene er levert, kan du gi tilbakemelding om dem nederst på denne siden.");draw()}
   else if(b.id==="add")addToCart();
   else if(b.id==="logout")fetch("/api/logg-ut",{method:"POST"}).then(()=>{mcp=ask=shop=null;draw();toast("Du er logget ut av Oda")}).catch(()=>toast("Fikk ikke logget ut. Prøv igjen."))});
 $("prev").onclick=()=>{if(!busy){mon=monday(mon,-1);openWeek()}};$("next").onclick=()=>{if(!busy){mon=monday(mon,1);openWeek()}};
@@ -462,22 +571,25 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(items().map(
 document.addEventListener("click",e=>{if(e.target.type==="file")e.target.onchange=pickFiles},true);
 document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset;
-  if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
+  if(d.note){if(fb[d.note]){fb[d.note].note=t.value.trim();saveFb();toast("Kommentaren er lagret")}}
+  else if(t.id==="wish"){wish=t.value.trim();write("middag-onsker",wish);toast("Ønskene er lagret")}
+  else if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
   else if(d.p){const l=shop.lines[d.p];l.pid=l.cands.find(k=>String(k.id)===t.value)?.id??null;l.why="";if(!l.qty)l.qty=1;shop.done=null;draw()}
   else if(t.type==="file"&&!t.onchange)pickFiles(e)});
 async function pickFiles(e){
   const t=e.target,d=t.dataset,files=[...t.files];
-  if(d.shot){const z=d.shot;let bad=0;t.value="";for(const f of files)try{const blob=await shrink(f);shots[z].push({blob,url:URL.createObjectURL(blob)})}catch{bad++}
+  if(d.shot){const z=d.shot;let bad=0;t.value="";for(const f of files)try{const blob=await shrink(f);shots[z].push({blob,buf:await blob.arrayBuffer(),url:URL.createObjectURL(blob)})}catch{bad++}
+    saveShots();navigator.storage?.persist?.().catch(()=>{});
     msg(1,bad?bad+(bad===1?" bilde":" bilder")+" kunne ikke åpnes. Bruk JPG eller PNG. Bilder fra iPhone i HEIC-format må gjøres om til JPG først.":"");draw()}
   else if(d.photo&&files[0]){const id=d.photo;try{const blob=await shrink(files[0],500);let photo;
       if(assets)photo=(await assets.upload(blob)).id;else photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(blob)});
       if(assets||!db)saveDish(id,{...extra[id],photo});else toast("Bare eieren av appen kan bytte bilder.");draw()}catch{toast("Bildet kunne ikke brukes. Prøv et annet.")}}}
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   if(f.dataset.add){const z=f.dataset.add,v=$("add-"+z).value.trim();if(!v)return;S.stock[z].push({name:v,amount:"",own:true});save();draw();$("add-"+z).focus()}
-  else if(f.id==="addItem"){const v=$("newItem").value.trim();if(!v)return;S.plan.shopping.push({name:v,search:v.replace(/\s+\d.*$/,""),amount:"",for:["Lagt til selv"]});shop=null;save();draw();$("newItem").focus()}
+  else if(f.id==="addItem"){const v=$("newItem").value.trim();if(!v)return;S.plan.shopping.push({name:v,search:v.replace(/\s+\d.*$/,""),amount:""});shop=null;save();draw();$("newItem").focus()}
   else if(f.id==="own"){const name=$("ownName").value.trim(),ing=$("ownIng").value.trim();if(!name||!ing)return;saveDish("egen-"+Date.now().toString(36),{name,ing});f.reset();$("q").value="";draw();toast(name+" er lagt til i listen")}});
 
-openWeek();
+openWeek();shotsLoaded.then(()=>{if(shotCount())draw()});
 /* Egen tjener (Cloudflare): innlogging hos Oda og bildelesing uten Claude */
 const post=async(path,body)=>{let r;try{r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})}catch{throw{code:"server_unavailable"}}
   const d=await r.json().catch(()=>null);if(r.ok&&d)return d;const e=d?.error||{code:"server_unavailable"};if(e.code==="needs_login"){mcp=ask=null}throw e};
