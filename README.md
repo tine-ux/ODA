@@ -2,12 +2,12 @@
 
 En app for å planlegge ukens middager og handle det som mangler. Den virker uten Claude.
 
-1. Velg middager til dagene i kommende uke, eller trykk «Overrask meg» for en ny, veldig enkel rett. Mandag blir overraskelsen alltid pasta.
+1. Trykk **Velg middager for meg**, så fylles uka med retter fra listen. Du kan også velge selv, eller trykk «Overrask meg» for en ny, veldig enkel rett. Mandag blir overraskelsen alltid pasta.
 2. Ta bilder av kjøleskapet, fryseren og matskuffen. Bildene blir liggende til bestillingen er gjennomført.
 3. Få handleliste dag for dag, og oppskrifter til hver middag. Det dere har hjemme er strøket over.
 4. Se forslag til varer og priser, og legg dem i handlekurven hos Oda. Du betaler selv hos Oda.
 5. Trykk **Bestillingen er gjennomført** når du har betalt. Da slettes bildene.
-6. Gi varene tommel opp eller ned, gjerne med en kommentar. Appen bruker det neste gang den velger varer.
+6. Gi varene tommel opp eller ned, i handlelisten eller på Oda-siden, gjerne med en kommentar. Appen bruker det neste gang den velger varer.
 
 ## Filene
 
@@ -38,6 +38,12 @@ Når du endrer en fil her på GitHub, oppdateres appen av seg selv.
 - Middager, handlelister, bilder og tilbakemeldinger lagres i nettleseren, og deles derfor ikke mellom mobil og PC. De forsvinner hvis du sletter nettleserdata.
 - Appen kan ikke se når du har betalt hos Oda. Derfor må du trykke på knappen selv.
 - Feilsøking: åpne prosjektet hos Cloudflare og se under **Logs**.
+
+## Slik velger appen middager for deg
+
+- Mandag er pasta, og fredag er taco. Hver tredje fredag er det noe annet. Tallet `TACOFRI` i `index.html` styrer hvilken uke det er.
+- Appen husker ukene som er lagret i nettleseren, og velger retter det er lenge siden dere har hatt.
+- Middager du har valgt selv blir stående. Trykk en gang til for å få andre forslag på resten.
 
 ## Endre rettene
 

@@ -42,7 +42,8 @@ a.go{display:inline-flex;align-items:center;min-height:44px;padding:6px 20px;bor
 </style>
 <header id="cloth"><div class="in">
   <div class="top"><h1>Ukens middager</h1>
-    <div class="row"><span id="acct" class="row"></span><span class="row" style="flex-wrap:nowrap"><button id="prev" aria-label="Forrige uke">←</button><span id="wk"></span><button id="next" aria-label="Neste uke">→</button></span></div></div>
+    <div class="row"><span id="acct" class="row"></span><span class="row" style="flex-wrap:nowrap"><button id="prev" aria-label="Forrige uke">←</button><span id="wk"></span><button id="next" aria-label="Neste uke">→</button></span></div>
+    <button class="go" id="auto" style="flex:1 1 100%"></button></div>
   <div id="week"></div>
 </div></header>
 
@@ -108,8 +109,9 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 
 <style>
 .list{border-top:1.5px solid var(--line)}
-.it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}
 .it input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--red)}.it.off b,.it.off .amt{text-decoration:line-through;opacity:.6}
+.itw{border-bottom:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}.itw .it{border:0}.itw>input{grid-column:1/-1;margin-bottom:10px}.saved{grid-column:1/-1;font-size:14px;color:var(--mut);margin-bottom:8px}
 .dag{display:grid;gap:4px;margin-top:10px}.dag h4{margin:0;font-size:17px;line-height:1.3}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
 .stack2{display:grid;gap:12px}.stack2 ul,.stack2 ol{margin:0 0 12px;padding-left:22px}
@@ -127,7 +129,7 @@ details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}summa
 textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:8px 14px}
 .pickrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.votes{display:flex;gap:4px}.votes button{width:44px;padding:0}.votes button[aria-pressed=true]{background:var(--butter);border-color:var(--ink)}
 #ordered{white-space:normal;flex:0 1 auto}
-.fbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:10px}.fbrow input{grid-column:1/-1}
+.fbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:10px}.fbrow input{grid-column:1/-1}.fbrow .saved{margin:0}
 .pr{font-weight:700;min-width:5.5em;text-align:right;font-variant-numeric:tabular-nums}
 .sum{background:var(--soft);border-radius:18px;padding:20px;display:grid;gap:12px;position:sticky;top:12px}.sum strong{font-size:40px;line-height:1}
 .sum table{width:100%;border-collapse:collapse;font-size:16px}.sum td{padding:3px 0;vertical-align:top}.sum td+td{text-align:right;white-space:nowrap;padding-left:12px}
@@ -140,8 +142,8 @@ textarea{font:inherit;font-size:16px;color:inherit;width:100%;border-radius:10px
   <div id="m3"></div><div id="shop"></div>
   <div id="after" class="zone" hidden></div>
   <details id="fbBox"><summary>Tilbakemelding om varene</summary><div class="stack2" style="padding-bottom:14px">
-    <p class="mut">Tommel ned: varen foreslås ikke igjen. Tommel opp: varen velges først neste gang. Kommentarene tas med når nye varer velges.</p>
-    <label>Ønsker som alltid gjelder<textarea id="wish" maxlength="500" rows="2" placeholder="F.eks. laktosefri melk, ikke koriander, helst store pakker"></textarea></label>
+    <p class="mut">Varer fra Oda med tommel ned foreslås ikke igjen, og de med tommel opp velges først. Kommentarene tas med når nye varer velges.</p>
+    <label>Ønsker som alltid gjelder (lagres mens du skriver)<textarea id="wish" maxlength="500" rows="2" placeholder="F.eks. laktosefri melk, ikke koriander, helst store pakker"></textarea></label>
     <div id="fb"></div></div></details>
   <p class="mut">Appen fungerer med Oda, men er ikke laget av Oda.</p>
   <details id="priv" hidden><summary>Personvern</summary><p>Når du logger inn, får appen lov til å søke i varer og lese og endre handlekurven din hos Oda. Passordet skriver du bare hos Oda. Tilgangen lagres kryptert på appens egen tjener hos Cloudflare, og slettes når du logger ut eller etter 60 dager uten bruk. Bildene sendes til Cloudflares AI-tjeneste for å bli lest, og tjeneren lagrer dem ikke. Bilder, middager, handlelister og tilbakemeldinger ligger bare i nettleseren din. Bildene slettes når du trykker på at bestillingen er gjennomført.</p></details>
@@ -203,6 +205,7 @@ const BACKUP=[
 ].map(([name,minutes,ing,steps])=>({name,minutes,steps:steps.split("|"),ingredients:ing.split("|").map(x=>{const[n,a]=x.split("=");return{name:n,search:n,amount:a}})}));
 const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const ZONES=[["fridge","Kjøleskap"],["freezer","Fryser"],["pantry","Matskuff"]];
+const TACOFRI=1; // hvilken av tre uker som har fredag uten taco: 0, 1 eller 2
 const STORE="Oda"; // må være helt likt navnet på koblingen i Claude
 
 const $=i=>document.getElementById(i);
@@ -329,6 +332,33 @@ const sig=()=>JSON.stringify([S.days,S.stock,S.who]);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 const msg=(i,html)=>{$("m"+i).innerHTML=html?`<p class="msg" role="status">${html}</p>`:""};
 
+/* ---------- Velg middager for meg ---------- */
+const isTaco=d=>/taco/i.test(d.name);
+const weekNo=m=>Math.round((Date.UTC(m.getFullYear(),m.getMonth(),m.getDate())/864e5+3)/7); // fortløpende nummer, også over nyttår
+const tacoWeek=m=>weekNo(m)%3!==TACOFRI; // hver tredje fredag er uten taco
+// Tidligere valg: hvor mange uker det er til nærmeste uke der retten er brukt. Leses fra ukene som er lagret
+function usedWeeks(){
+  const now=weekNo(mon),near={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),m=/^middag-(\d{4})-W(\d\d)$/.exec(k||"");if(!m||k===key)continue;
+    const gap=Math.abs(weekNo(monday(new Date(+m[1],0,4),+m[2]-1))-now);for(const id of Object.values(read(k,{})?.days||{}))near[id]=Math.min(near[id]??1e9,gap)}}catch{}
+  return near}
+function autoPick(){
+  const old={...S.days},mine=new Set(arr(S.auto).map(Number)),days=[0,1,2,3,4,5,6].filter(i=>!S.days[i]||mine.has(i));
+  if(!days.length)return toast("Alle dagene er valgt. Fjern en middag først, så velger jeg en ny.");
+  for(const i of days)delete S.days[i];
+  const near=usedWeeks(),list=all(),any=l=>l[Math.floor(Math.random()*l.length)];
+  for(const i of days){
+    const free=list.filter(d=>!Object.values(S.days).includes(d.id)),plain=free.filter(d=>!isPasta(d)&&!isTaco(d));
+    const taco=i===4&&tacoWeek(mon)?free.filter(isTaco):[],pasta=i===0?free.filter(isPasta):[];
+    let l=taco.length?taco:pasta.length?pasta:plain.length?plain:free;if(!l.length)continue;
+    // Trykker du på nytt, får du andre retter, så lenge de ikke er brukt uka før eller etter
+    const other=l.filter(d=>!days.some(x=>old[x]===d.id)&&(near[d.id]??1e9)>1);if(other.length)l=other;
+    // Helst retter som ikke er brukt på fire uker, ellers de det er lengst siden sist
+    const far=Math.min(4,Math.max(...l.map(d=>near[d.id]??1e9)));l=l.filter(d=>(near[d.id]??1e9)>=far);
+    S.days[i]=any(l).id}
+  S.auto=days.filter(i=>S.days[i]);sel=nextFree(0);save();toast("Middagene er valgt. Trykk på en dag for å bytte.");if(step)go(0);else draw()}
+const manual=i=>{S.auto=arr(S.auto).filter(x=>+x!==+i)}; // egne valg blir stående når du trykker på nytt
+
 /* ---------- Bilder som blir liggende ---------- */
 const store=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open("ukens-middager",1);o.onupgradeneeded=()=>o.result.createObjectStore("bilder");o.onerror=()=>rej(o.error);
   o.onsuccess=()=>{const d=o.result,t=d.transaction("bilder",mode),q=f(t.objectStore("bilder"));t.oncomplete=()=>{d.close();res(q.result)};t.onerror=t.onabort=()=>{d.close();rej(t.error)}}});
@@ -340,15 +370,20 @@ const shotCount=()=>ZONES.reduce((n,[z])=>n+shots[z].length,0);
 const vote=id=>fb[id]?.vote||0;
 const saveFb=()=>write("middag-tilbakemelding",fb);
 const votes=(id,name)=>`<span class="votes"><button data-vote="1" data-id="${esc(id)}" aria-pressed="${vote(id)>0}" aria-label="Liker ${esc(name)}">👍</button><button data-vote="-1" data-id="${esc(id)}" aria-pressed="${vote(id)<0}" aria-label="Liker ikke ${esc(name)}">👎</button></span>`;
-const opinions=()=>Object.values(fb).filter(f=>f.vote||f.note).sort((a,b)=>b.t-a.t).slice(0,60).map(f=>({vare:f.q,produkt:f.name,mening:f.vote>0?"likte":f.vote<0?"likte ikke":"",kommentar:f.note||""}));
+// Tilbakemelding på en vare i handlelisten (f.eks. «kjøttdeig») har id som starter med «v:». Ellers er id varenummeret hos Oda
+const wareId=x=>"v:"+(x.search||x.name).trim().toLowerCase();
+const refused=x=>{const f=fb[wareId(x)];return!!f&&f.vote<0&&!f.note};
+const noteBox=(id,f)=>`<input data-note="${esc(id)}" value="${esc(f.note)}" maxlength="200" enterkeyhint="done" placeholder="Hvorfor? F.eks. for mye, eller bruk kylling" aria-label="Kommentar om ${esc(f.name)}"><span class="saved" data-saved="${esc(id)}" role="status">${f.note?"Kommentaren er lagret ✓":f.vote?"Lagret ✓":""}</span>`;
+const opinions=()=>Object.values(fb).filter(f=>f.vote||f.note).sort((a,b)=>b.t-a.t).slice(0,60).map(f=>({vare:f.q,...(f.ware?{}:{produkt:f.name}),mening:f.vote>0?"likte":f.vote<0?"likte ikke":"",kommentar:f.note||""}));
 function drawFb(){
   if(document.activeElement!==$("wish"))$("wish").value=wish;
   const l=Object.entries(fb).sort((a,b)=>b[1].t-a[1].t||a[1].name.localeCompare(b[1].name,"nb"));
-  $("fb").innerHTML=l.map(([id,f])=>`<div class="fbrow"><b>${esc(f.name)}</b><span class="row" style="flex-wrap:nowrap;gap:4px">${votes(id,f.name)}<button data-unfb="${esc(id)}" aria-label="Fjern ${esc(f.name)} fra listen">×</button></span><input data-note="${esc(id)}" value="${esc(f.note)}" maxlength="200" placeholder="Kommentar, f.eks. for stor pakke" aria-label="Kommentar om ${esc(f.name)}"></div>`).join("")||`<p>Varene dukker opp her når du har lagt dem i handlekurven. Du kan også trykke 👍 eller 👎 på forslagene.</p>`}
+  $("fb").innerHTML=l.map(([id,f])=>`<div class="fbrow"><b>${esc(f.name)}${f.ware?` <span class="mut">fra handlelisten</span>`:""}</b><span class="row" style="flex-wrap:nowrap;gap:4px">${votes(id,f.name)}<button data-unfb="${esc(id)}" aria-label="Fjern ${esc(f.name)} fra listen">×</button></span>${noteBox(id,f)}</div>`).join("")||`<p>Ingen tilbakemeldinger ennå. Trykk 👍 eller 👎 på en vare i handlelisten eller på et forslag fra Oda, så dukker den opp her.</p>`}
 function giveVote(id,v){
-  const l=shop?.lines.find(l=>String(l.pid)===id),p=l&&prod(l),old=fb[id]||{name:p?.name||"",q:l?.q||"",note:""};
+  const l=shop?.lines.find(l=>String(l.pid)===id),p=l&&prod(l),w=id.startsWith("v:")&&arr(S.plan?.shopping).find(x=>wareId(x)===id),old=fb[id]||(w?{name:w.name,q:w.search||w.name,note:"",ware:true}:{name:p?.name||"",q:l?.q||"",note:""});
   fb[id]={...old,vote:old.vote===v?0:v,t:old.t||Date.now()};if(!fb[id].vote&&!old.note&&!old.bought)delete fb[id];saveFb();
   if(vote(id)<0&&p&&!shop.done){for(const x of shop.lines)if(String(x.pid)===id){x.pid=null;guess(x);x.qty=x.qty||1;x.why=x.pid?"Byttet fordi du ga tommel ned.":"Fant ingen annen vare."}toast("Den varen foreslås ikke igjen")}
+  else if(old.ware)toast(vote(id)?"Tilbakemeldingen er lagret":"Tilbakemeldingen er fjernet");
   else toast(vote(id)>0?"Velges først neste gang":vote(id)<0?"Den varen foreslås ikke igjen":"Tilbakemeldingen er fjernet");
   draw()}
 
@@ -362,6 +397,7 @@ function drawMini(){
   $("mini").firstElementChild.innerHTML=DAYS.map((n,i)=>{const id=S.days[i],t=dayName(i);return`<button data-day="${i}" class="${i===sel?"on":""}" aria-pressed="${i===sel}" aria-label="${n}: ${esc(t||"ikke valgt")}"><b>${n.slice(0,3)}</b>${id?pic(id):art("")}<span class="nm">${esc(t||"–")}</span></button>`}).join("")}
 new IntersectionObserver(l=>{const e=l[l.length-1];weekGone=!e.isIntersecting&&e.boundingClientRect.top<0;drawMini()}).observe($("week"));
 function drawWeek(){
+  $("auto").textContent=arr(S.auto).length?"Velg andre middager for meg":"Velg middager for meg";$("auto").disabled=busy;
   $("wk").textContent="Uke "+isoWeek(mon)[1]+", "+short(mon);
   const old=$("week").scrollLeft;
   $("week").innerHTML=DAYS.map((n,i)=>{const id=S.days[i];
@@ -385,10 +421,12 @@ function drawZones(){
 function drawPlan(){
   const P=S.plan,n=Object.keys(S.days).length;$("make").disabled=busy||!n;if(document.activeElement!==$("who"))$("who").value=S.who;
   if(!P){$("plan").innerHTML=`<p>${n?"Trykk på «Lag handleliste», så lages listen for "+n+(n===1?" middag.":" middager."):"Velg minst én middag først."}</p>`;return}
-  const n2=items().length,line=(x,i)=>`<label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b>${x.home?`<br><span class="mut">Har hjemme: ${esc(x.home)}</span>`:x.for?`<br><span class="mut">${esc(arr(x.for).join(", "))}</span>`:""}</span><span class="amt">${esc(x.amount)}</span></label>`;
+  const n2=items().length,line=(x,i)=>{const id=wareId(x),f=fb[id],why=x.home?"Har hjemme: "+x.home:x.nei&&x.done?"Strøket fordi du ga tommel ned":arr(x.for).join(", ");
+    return`<div class="itw"><label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b> <span class="amt">${esc(x.amount)}</span>${why?`<br><span class="mut">${esc(why)}</span>`:""}</span></label>${votes(id,x.name)}${f?noteBox(id,f):""}</div>`};
   const group=(title,f)=>{const l=P.shopping.map((x,i)=>f(x)?line(x,i):"").join("");return l?`<div class="dag"><h4>${esc(title)}</h4><div class="list">${l}</div></div>`:""};
   $("plan").innerHTML=`<div class="stack2"><h3>${n2} ${n2===1?"vare":"varer"} å handle</h3>${P.sig!==sig()?`<p class="msg">Uka er endret siden listen ble laget. Lag handlelisten på nytt.</p>`:""}
    <p class="mut">Strøket over betyr at dere har det, og at det ikke blir kjøpt. Trykk på en vare for å endre det. Like varer slås sammen når de skal kjøpes.</p>
+   <p class="mut">Gi varene 👍 eller 👎, og skriv gjerne hvorfor. Det brukes neste gang du lager handleliste. 👎 uten kommentar betyr at varen strykes neste gang. Med kommentar følges det du skriver.</p>
    ${P.dinners.map(d=>group(DAYS[d.day]+": "+d.name,x=>x.day===d.day)).join("")}${group("Andre varer",x=>x.day==null)}
    <form class="row" id="addItem" style="flex-wrap:nowrap"><input id="newItem" aria-label="Legg til vare" placeholder="Legg til vare, f.eks. melk 2 l" maxlength="80"><button>Legg til</button></form>
    </div>
@@ -448,14 +486,14 @@ Svar bare med JSON: {"fridge":[{"name":"Rømme","amount":"1 beger"}],"freezer":[
   }catch(e){msg(1,aiErr(e))}});
 
 const words=t=>" "+String(t).toLowerCase().replace(/[^a-zæøåéèêîü0-9]+/g," ").trim()+" ";
-const isPasta=d=>/pasta|spag|makaron|penne|fusilli|tagliatelle|farfalle|rigatoni|linguin|fettuc|tortellini|ravioli|lasagne/i.test(d.name);
+const isPasta=d=>/pasta|mac and|spag|makaron|penne|fusilli|tagliatelle|farfalle|rigatoni|linguin|fettuc|tortellini|ravioli|lasagne/i.test(d.name);
 // En overraskelse kan ikke være en av rettene i listen, eller en annen overraskelse samme uke
 const taken=(name,used)=>[...all().map(d=>d.name),...used].some(n=>words(name).includes(words(n)));
 function backup(day,used){
   const free=BACKUP.filter(d=>isPasta(d)===(day===0)&&!taken(d.name,used)),from=free.length?free:BACKUP.filter(d=>isPasta(d)===(day===0));
   return{...JSON.parse(JSON.stringify(from[Math.floor(Math.random()*from.length)])),day,thaw:"",four:true}}
 // Handlelisten følger ukedagene. home = det dere har hjemme, som får strek over
-const listFrom=dinners=>dinners.flatMap(d=>d.ingredients.map(x=>({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),search:x.search||x.name,amount:x.amount,day:d.day,home:x.home||"",done:!!x.home})));
+const listFrom=dinners=>dinners.flatMap(d=>d.ingredients.map(x=>({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),search:x.search||x.name,amount:x.amount,day:d.day,home:x.home||"",nei:refused(x),done:!!x.home||refused(x)})));
 const stockList=()=>ZONES.flatMap(([z])=>S.stock[z]);
 const stockText=s=>s.name+(s.amount?", "+s.amount:"");
 const atHome=name=>{const k=name.trim().toLowerCase(),h=stockList().find(s=>{const n=s.name.trim().toLowerCase();return n===k||n.endsWith(" "+k)});return h?stockText(h):""};
@@ -471,6 +509,7 @@ const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id)).
   if(!ask){simplePlan();draw();return msg(2,own?"Dette er en enkel liste uten mengder. Logg inn hos Oda for å få mengder og oppskrifter. "+loginBtn():"Dette er en enkel liste uten mengder. "+HERE)}
   return run(2,"Regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
   try{
+    const said=opinions();
     const out=await ask.json(`Lag handleliste og korte oppskrifter for en norsk familie. Skriv på norsk bokmål.
 Spiser: ${S.who}
 Middager (day 0=mandag ... 6=søndag): ${JSON.stringify(days.map(([d,id])=>id==="overrask"?{day:+d,overrask:true}:{day:+d,rett:dish(id).name,ingredienser:dish(id).ing}))}
@@ -484,7 +523,8 @@ Regler:
 - "search" er et kort søkeord i en norsk nettbutikk, uten mengde. Bruk nøyaktig samme søkeord når samme vare går igjen flere dager. Behold merkenavn som Toro og Dolmio.
 - "steps": 3 til 7 korte steg med mengder i. "thaw": hva som må tas ut av fryseren om morgenen, ellers "".
 - "tips": høyst to korte tips, minst ett om en rett som passer å lage i stor porsjon.${wish?`
-- Familiens faste ønsker: ${wish}`:""}
+- Familiens faste ønsker: ${wish}`:""}${said.length?`
+- Tidligere tilbakemeldinger på varer: ${JSON.stringify(said)}. Følg kommentarene når du velger ingredienser og mengder. Varer familien ikke likte, byttes med noe som passer, også når de står i ingredienslisten.`:""}
 Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g","search":"kjøttdeig","hjemme":""}],"steps":["..."],"thaw":""}],"tips":["..."]}`,{cache:false});
     // Tror bare på «hjemme» når varen faktisk står i listen over det dere har
     const homeOf=v=>{const k=String(v||"").trim().toLowerCase(),h=k&&stockList().find(s=>s.name.trim().toLowerCase()===k||stockText(s).toLowerCase()===k);return h?stockText(h):""};
@@ -506,7 +546,7 @@ const findProducts=()=>run(3,"Leter etter varer hos Oda …",async()=>{
   try{
     cart=await oda("get_cart",{});
     // Søker også opp varer du har likt, så de er med selv om de ikke er blant de første treffene
-    for(const w of want)w.liked=Object.entries(fb).filter(([,f])=>f.vote>0&&f.name&&f.q.toLowerCase()===w.q.toLowerCase()).slice(0,2).map(([id,f])=>({id,q:f.name.slice(0,80)}));
+    for(const w of want)w.liked=Object.entries(fb).filter(([,f])=>!f.ware&&f.vote>0&&f.name&&f.q.toLowerCase()===w.q.toLowerCase()).slice(0,2).map(([id,f])=>({id,q:f.name.slice(0,80)}));
     const qs=[...new Set(want.flatMap(w=>[w.q,...w.liked.map(x=>x.q)]))];
     for(let i=0;i<qs.length;i+=10){const part=qs.slice(i,i+10);const r=await oda("product_search",{queries:part,size:8});const l=arr(r?.result??r);part.forEach((q,j)=>found.push([q,arr((l.find(x=>x?.query===q)||l[j])?.products)]))}
   }catch(e){return msg(3,odaErr(e))}
@@ -552,8 +592,8 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.go)go(+d.go);
   else if(d.day){sel=+d.day;if(step)go(0);else draw()}
-  else if(d.clear){delete S.days[d.clear];sel=+d.clear;save();draw()}
-  else if(d.dish){S.days[sel]=d.dish;toast(dish(d.dish).name+" på "+DAYS[sel].toLowerCase());sel=nextFree(sel+1);save();draw()}
+  else if(d.clear){manual(d.clear);delete S.days[d.clear];sel=+d.clear;save();draw()}
+  else if(d.dish){manual(sel);S.days[sel]=d.dish;toast(dish(d.dish).name+" på "+DAYS[sel].toLowerCase());sel=nextFree(sel+1);save();draw()}
   else if(d.unshot){const[z,i]=d.unshot.split(":");URL.revokeObjectURL(shots[z][i].url);shots[z].splice(i,1);saveShots();draw()}
   else if(d.unstock){const[z,i]=d.unstock.split(":");S.stock[z].splice(i,1);save();draw()}
   else if(d.q&&!busy){const[i,n]=d.q.split(":"),l=shop.lines[i];l.qty=Math.max(0,Math.min(99,l.qty+ +n));shop.done=null;draw()}
@@ -564,18 +604,22 @@ document.addEventListener("click",e=>{
   else if(b.id==="logout")fetch("/api/logg-ut",{method:"POST"}).then(()=>{mcp=ask=shop=null;draw();toast("Du er logget ut av Oda")}).catch(()=>toast("Fikk ikke logget ut. Prøv igjen."))});
 $("prev").onclick=()=>{if(!busy){mon=monday(mon,-1);openWeek()}};$("next").onclick=()=>{if(!busy){mon=monday(mon,1);openWeek()}};
 $("fill").onclick=()=>{for(let i=0;i<7;i++)S.days[i]??="overrask";save();draw()};
-$("read").onclick=readPhotos;$("make").onclick=makePlan;$("find").onclick=findProducts;
+$("auto").onclick=()=>{if(!busy)autoPick()};$("read").onclick=readPhotos;$("make").onclick=makePlan;$("find").onclick=findProducts;
 $("q").oninput=drawDishes;
 $("who").onchange=e=>{S.who=e.target.value.trim()||blank().who;write("middag-hvem",S.who);save();draw()};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(items().map(x=>x.name+(x.amount?", "+x.amount:"")).join("\n"));toast("Handlelisten er kopiert")}catch{toast("Fikk ikke kopiert listen")}};
 document.addEventListener("click",e=>{if(e.target.type==="file")e.target.onchange=pickFiles},true);
 document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset;
-  if(d.note){if(fb[d.note]){fb[d.note].note=t.value.trim();saveFb();toast("Kommentaren er lagret")}}
-  else if(t.id==="wish"){wish=t.value.trim();write("middag-onsker",wish);toast("Ønskene er lagret")}
-  else if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
+  if(d.done){S.plan.shopping[d.done].done=t.checked;shop=null;save();draw()}
   else if(d.p){const l=shop.lines[d.p];l.pid=l.cands.find(k=>String(k.id)===t.value)?.id??null;l.why="";if(!l.qty)l.qty=1;shop.done=null;draw()}
   else if(t.type==="file"&&!t.onchange)pickFiles(e)});
+// Kommentarer og ønsker lagres mens du skriver, så ingenting går tapt om du trykker på noe annet
+document.addEventListener("input",e=>{const t=e.target,id=t.dataset.note;
+  if(id&&fb[id]){fb[id].note=t.value.trim();saveFb();for(const n of document.querySelectorAll("[data-saved]"))if(n.dataset.saved===id)n.textContent=fb[id].note?"Kommentaren er lagret ✓":"Lagret ✓";
+    for(const n of document.querySelectorAll("[data-note]"))if(n!==t&&n.dataset.note===id)n.value=t.value}
+  else if(t.id==="wish"){wish=t.value.trim();write("middag-onsker",wish)}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset?.note)e.target.blur()});
 async function pickFiles(e){
   const t=e.target,d=t.dataset,files=[...t.files];
   if(d.shot){const z=d.shot;let bad=0;t.value="";for(const f of files)try{const blob=await shrink(f);shots[z].push({blob,buf:await blob.arrayBuffer(),url:URL.createObjectURL(blob)})}catch{bad++}
