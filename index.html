@@ -421,11 +421,11 @@ function drawZones(){
 function drawPlan(){
   const P=S.plan,n=Object.keys(S.days).length;$("make").disabled=busy||!n;if(document.activeElement!==$("who"))$("who").value=S.who;
   if(!P){$("plan").innerHTML=`<p>${n?"Trykk på «Lag handleliste», så lages listen for "+n+(n===1?" middag.":" middager."):"Velg minst én middag først."}</p>`;return}
-  const n2=items().length,line=(x,i)=>{const id=wareId(x),f=fb[id],why=x.home?"Har hjemme: "+x.home:x.nei&&x.done?"Strøket fordi du ga tommel ned":arr(x.for).join(", ");
+  const n2=items().length,line=(x,i)=>{const id=wareId(x),f=fb[id],why=x.home?"Har hjemme: "+x.home:x.nei&&x.done?"Strøket fordi du ga tommel ned":x.spent||arr(x.for).join(", ");
     return`<div class="itw"><label class="it ${x.done?"off":""}"><input type="checkbox" id="c${i}" data-done="${i}" ${x.done?"checked":""}><span><b>${esc(x.name)}</b> <span class="amt">${esc(x.amount)}</span>${why?`<br><span class="mut">${esc(why)}</span>`:""}</span></label>${votes(id,x.name)}${f?noteBox(id,f):""}</div>`};
   const group=(title,f)=>{const l=P.shopping.map((x,i)=>f(x)?line(x,i):"").join("");return l?`<div class="dag"><h4>${esc(title)}</h4><div class="list">${l}</div></div>`:""};
   $("plan").innerHTML=`<div class="stack2"><h3>${n2} ${n2===1?"vare":"varer"} å handle</h3>${P.sig!==sig()?`<p class="msg">Uka er endret siden listen ble laget. Lag handlelisten på nytt.</p>`:""}
-   <p class="mut">Strøket over betyr at dere har det, og at det ikke blir kjøpt. Trykk på en vare for å endre det. Like varer slås sammen når de skal kjøpes.</p>
+   <p class="mut">Strøket over betyr at dere har det, og at det ikke blir kjøpt. Har dere én salat, strykes den bare på den første middagen som bruker den. Trykk på en vare for å endre det. Like varer slås sammen når de skal kjøpes.</p>
    <p class="mut">Gi varene 👍 eller 👎, og skriv gjerne hvorfor. Det brukes neste gang du lager handleliste. 👎 uten kommentar betyr at varen strykes neste gang. Med kommentar følges det du skriver.</p>
    ${P.dinners.map(d=>group(DAYS[d.day]+": "+d.name,x=>x.day===d.day)).join("")}${group("Andre varer",x=>x.day==null)}
    <form class="row" id="addItem" style="flex-wrap:nowrap"><input id="newItem" aria-label="Legg til vare" placeholder="Legg til vare, f.eks. melk 2 l" maxlength="80"><button>Legg til</button></form>
@@ -434,7 +434,7 @@ function drawPlan(){
    ${arr(P.tips).map(t=>`<p class="msg">${esc(t)}</p>`).join("")}</div>`}
 
 // Legger sammen mengder: «600 g» og «400 g» blir «1000 g». Ulike enheter skrives etter hverandre.
-const total=l=>{l=l.filter(Boolean);const m=l.map(a=>a.match(/^(\d+(?:[.,]\d+)?)\s*([^\d\s/+,.-][^\d/+,-]*)?$/));
+const total=l=>{if(l.length>1&&!l.some(Boolean))return"til "+l.length+" middager";l=l.filter(Boolean);const m=l.map(a=>a.match(/^(\d+(?:[.,]\d+)?)\s*([^\d\s/+,.-][^\d/+,-]*)?$/));
   return l.length>1&&m.every(x=>x&&(x[2]||"").trim()===(m[0][2]||"").trim())?`${String(Math.round(m.reduce((s,x)=>s+num(x[1]),0)*100)/100).replace(".",",")} ${m[0][2]||""}`.trim():l.join(" + ")};
 // Det som skal kjøpes: like varer fra flere dager blir én linje
 const items=()=>{const m=new Map;for(const x of arr(S.plan?.shopping)){if(x.done)continue;const k=(x.search||x.name).trim().toLowerCase();if(m.has(k))m.get(k).all.push(x.amount);else m.set(k,{name:x.name,search:x.search,all:[x.amount]})}
@@ -493,16 +493,57 @@ function backup(day,used){
   const free=BACKUP.filter(d=>isPasta(d)===(day===0)&&!taken(d.name,used)),from=free.length?free:BACKUP.filter(d=>isPasta(d)===(day===0));
   return{...JSON.parse(JSON.stringify(from[Math.floor(Math.random()*from.length)])),day,thaw:"",four:true}}
 // Handlelisten følger ukedagene. home = det dere har hjemme, som får strek over
-const listFrom=dinners=>dinners.flatMap(d=>d.ingredients.map(x=>({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),search:x.search||x.name,amount:x.amount,day:d.day,home:x.home||"",nei:refused(x),done:!!x.home||refused(x)})));
+const listFrom=dinners=>dinners.flatMap(d=>d.ingredients.map(x=>({name:x.name.charAt(0).toUpperCase()+x.name.slice(1),search:x.search||x.name,amount:x.amount,day:d.day,home:x.home||"",spent:x.spent||"",nei:refused(x),done:!!x.home||refused(x)})));
 const stockList=()=>ZONES.flatMap(([z])=>S.stock[z]);
 const stockText=s=>s.name+(s.amount?", "+s.amount:"");
-const atHome=name=>{const k=name.trim().toLowerCase(),h=stockList().find(s=>{const n=s.name.trim().toLowerCase();return n===k||n.endsWith(" "+k)});return h?stockText(h):""};
+const sameWare=(ware,name)=>{const n=ware.trim().toLowerCase(),k=name.trim().toLowerCase();return n===k||n.endsWith(" "+k)};
+/* Regnskap over det dere har hjemme. Dagene går i rekkefølge, og det som er brukt, er ikke igjen til neste middag */
+const LASTS=/(^|[\s,/])(salt|pepper|smør|hvitløk|ketchup|sennep|majones|soyasaus|eddik|sukker|mel|hvetemel|buljong)($|[\s,/])|olje$|krydder$/i; // én pakke holder til mange middager
+const UNITS={g:["v",1],gram:["v",1],hg:["v",100],kg:["v",1000],kilo:["v",1000],ml:["m",1],cl:["m",10],dl:["m",100],l:["m",1000],liter:["m",1000],ss:["m",15],ts:["m",5]};
+const COUNT={stk:"stk",stykk:"stk",stykker:"stk",hode:"stk",hoder:"stk",poser:"pose",pakker:"pakke",pk:"pakke",pkn:"pakke",bokser:"boks",begre:"beger",begere:"beger",flasker:"flaske"};
+function measure(t){ // «ca. 400 g» -> vekt 400, «1/2 hode» -> 0,5 stk, «halv pose» -> 0,5 pose
+  const x=String(t||"").toLowerCase().replace(/½/g," 1/2").replace(/\b(halvt?|halve)\b/g,"1/2").replace(/^[^\d]*/,""),m=x.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)\s*([a-zæøå]*)|^(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*([a-zæøå]*)/);if(!m)return null;
+  const n=m[5]?+m[5].replace(",","."):(+m[1]||0)+m[2]/m[3],u=m[4]||m[6]||"stk",k=UNITS[u];return k?{dim:k[0],n:n*k[1]}:{dim:"antall",unit:COUNT[u]||u,n}}
+function useStock(dinners){
+  const left=stockList().map(s=>({s,m:measure(s.amount),used:[]}));
+  for(const d of [...dinners].sort((a,b)=>a.day-b.day))for(const x of d.ingredients){
+    x.home="";x.spent="";const pick=String(x.hjemme||"").trim().toLowerCase();
+    const have=left.filter(h=>pick&&[h.s.name.trim().toLowerCase(),stockText(h.s).toLowerCase()].includes(pick)||sameWare(h.s.name,x.name));if(!have.length)continue;
+    const need=measure(x.amount),take=h=>{
+      if(LASTS.test(h.s.name))return true;
+      const m=h.m;if(!m)return!h.used.length; // ukjent mengde: regnes som nok til én middag
+      if(need&&need.dim===m.dim&&need.unit===m.unit){const n=m.dim==="antall"?Math.ceil(need.n):need.n;if(m.dim==="antall"?Math.ceil(m.n)<n:m.n<n*.95)return false;m.n-=n;return true}
+      // Ulike enheter, f.eks. «1 stk» hjemme og «200 g» i oppskriften: én pakke eller stykk per middag
+      if(m.dim==="antall"&&(m.unit!=="stk"||h.start<=3)){if(m.n<=0)return false;m.n-=1;return true}
+      return!h.used.length};
+    for(const h of have)h.start??=h.m?.n;
+    const h=have.find(take);
+    if(h){h.used.push(d.day);x.home=stockText(h.s)}
+    else{const h=have[0],days=[...new Set(have.flatMap(h=>h.used))].map(i=>DAYS[i].toLowerCase());x.spent=`Dere har ${stockText(h.s)}, men det ${days.length?"brukes "+days.join(" og "):"er ikke nok"}`}}
+  return dinners}
+
+/* En valgt rett skal alltid beholde navnet og ingrediensene sine, uansett hva AI-tjenesten svarer */
+const listed=d=>d.ing.split(",").map(s=>s.trim()).filter(Boolean);
+const first=t=>t.replace(/\(.*?\)/g,"").split(/\s+eller\s+|\//)[0].trim()||t; // «skinke eller kylling» -> «skinke»
+const FILL=new Set(["med","eller","glass","pakke","pose","boks","fersk","frossen","italienske","original"]);
+const stems=t=>words(t).split(" ").filter(w=>w.length>2&&!FILL.has(w));
+const alike=(a,b)=>stems(a).some(x=>stems(b).some(y=>x.includes(y)||y.includes(x)||x.length>4&&x.slice(0,5)===y.slice(0,5)));
+function keepDish(d,day,got){ // gir middagen, og wrong=true hvis AI-tjenesten laget noe annet
+  const ai=arr(got?.ingredients).filter(x=>x?.name).map(x=>({name:String(x.name),amount:String(x.amount??""),search:String(x.search||x.name),hjemme:x.hjemme,fra:String(x.fra||"")})),used=new Set;
+  const asked=(wish+" "+Object.values(fb).map(f=>f.note||"").join(" ")).toLowerCase(),wanted=n=>stems(n).some(w=>w.length>3&&asked.includes(w)); // bytter du har bedt om
+  let wrong=!got||words(got.name)!==words(d.name);const ingredients=[];
+  for(const l of listed(d)){
+    const near=ai.filter(x=>words(x.fra)===words(l)),hits=(near.length?near:ai.filter(x=>!x.fra&&alike(x.name,l))).filter(x=>alike(x.name,l)||/^grønnsaker$/i.test(l)||wanted(x.name));
+    const fresh=hits.filter(x=>!used.has(x));fresh.forEach(x=>{used.add(x);ingredients.push(x)});
+    if(!hits.length){ingredients.push({name:l,amount:"",search:first(l)});if(!LASTS.test(l))wrong=true}}
+  return{wrong,dinner:{day,name:d.name,minutes:wrong?0:got.minutes,steps:wrong?[]:arr(got.steps).map(String),thaw:wrong?"":String(got.thaw||""),ingredients,bad:wrong}}}
 function simplePlan(){ // uten innlogging: ingrediensene rett fra middagslisten
   const dinners=[],used=[];
   for(const[i,id]of Object.entries(S.days).sort((a,b)=>a[0]-b[0])){let d=dish(id);if(!d)continue;
     if(id==="overrask"){d=backup(+i,used);used.push(d.name)}
-    else d={day:+i,name:d.name,steps:[],ingredients:d.ing.split(",").map(s=>s.trim()).filter(Boolean).map(name=>({name,search:name,amount:""}))};
-    d.ingredients.forEach(x=>x.home=atHome(x.name));dinners.push(d)}
+    else d={day:+i,name:d.name,steps:[],ingredients:listed(d).map(name=>({name,search:first(name),amount:""}))};
+    dinners.push(d)}
+  useStock(dinners);
   S.plan={sig:sig(),dinners,shopping:listFrom(dinners),tips:[]};shop=null;save()}
 
 const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id)).sort((a,b)=>a[0]-b[0]);if(!days.length)return;
@@ -510,34 +551,43 @@ const makePlan=()=>{const days=Object.entries(S.days).filter(([,id])=>dish(id)).
   return run(2,"Regner ut mengder og skriver oppskrifter. Det kan ta et par minutter.",async()=>{
   try{
     const said=opinions();
-    const out=await ask.json(`Lag handleliste og korte oppskrifter for en norsk familie. Skriv på norsk bokmål.
+    const order=(days,extra="")=>`Lag handleliste og korte oppskrifter for en norsk familie. Skriv på norsk bokmål.
 Spiser: ${S.who}
-Middager (day 0=mandag ... 6=søndag): ${JSON.stringify(days.map(([d,id])=>id==="overrask"?{day:+d,overrask:true}:{day:+d,rett:dish(id).name,ingredienser:dish(id).ing}))}
+Middager (day 0=mandag ... 6=søndag): ${JSON.stringify(days.map(([d,id])=>id==="overrask"?{day:+d,overrask:true}:{day:+d,rett:dish(id).name,ingredienser:listed(dish(id))}))}
 Har hjemme: ${JSON.stringify(Object.fromEntries(ZONES.map(([z,n])=>[n,S.stock[z].map(({name,amount})=>({name,amount}))])))}
 Regler:
 - For "overrask" finner du på en veldig enkel rett: høyst 6 ingredienser, høyst 4 korte steg og høyst 25 minutter. Den skal stå i stil med rettene familien pleier å lage, altså barnevennlig hverdagsmat, men den skal IKKE være en av disse eller en variant av dem: ${all().map(d=>d.name).join(", ")}. Alle overraskelsene skal være ulike. Bruk gjerne det de har hjemme.
 - Er day 0 (mandag) "overrask", skal det være en pastarett med ordet pasta i navnet. På andre dager skal "overrask" ikke være pasta.
-- Følg ingredienslisten til hver av de andre rettene, med nøyaktige mengder som er nok til alle. Der listen sier "eller" eller "/", velg det de har hjemme, ellers ett alternativ.
+- De andre rettene er valgt av familien. Du skal ALDRI bytte rett, og "name" skal være nøyaktig det som står i "rett". Pasta med pesto skal for eksempel ikke bli pasta med tomatsaus.
+- Følg ingredienslisten til hver av de andre rettene, og lag én ingrediens for hvert punkt i listen. "fra" er punktet nøyaktig slik det står i listen. Ikke legg til andre varer. Bruk nøyaktige mengder som er nok til alle. Der listen sier "eller" eller "/", velg det de har hjemme, ellers ett alternativ.
 - Hver middag skal ha alle sine egne ingredienser med mengde, også når samme vare brukes en annen dag og også når de har den hjemme.
-- "hjemme": navnet på varen nøyaktig slik det står under Har hjemme, hvis de har nok av den. Gå gjennom dagene i rekkefølge, og regn med at det som brukes mandag ikke er igjen til tirsdag. Har de den ikke, eller er du usikker på om det er nok, skriver du "".
+- "hjemme": navnet på varen nøyaktig slik det står under Har hjemme, hvis det er samme vare. Skriv det på alle dagene varen brukes, også når det ikke er nok. Appen regner selv ut hvor langt det rekker. Har de den ikke, skriver du "".
+- Skriv "amount" med samme enhet som under Har hjemme når det går, for eksempel stk eller g.
 - "search" er et kort søkeord i en norsk nettbutikk, uten mengde. Bruk nøyaktig samme søkeord når samme vare går igjen flere dager. Behold merkenavn som Toro og Dolmio.
 - "steps": 3 til 7 korte steg med mengder i. "thaw": hva som må tas ut av fryseren om morgenen, ellers "".
 - "tips": høyst to korte tips, minst ett om en rett som passer å lage i stor porsjon.${wish?`
 - Familiens faste ønsker: ${wish}`:""}${said.length?`
-- Tidligere tilbakemeldinger på varer: ${JSON.stringify(said)}. Følg kommentarene når du velger ingredienser og mengder. Varer familien ikke likte, byttes med noe som passer, også når de står i ingredienslisten.`:""}
-Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g","search":"kjøttdeig","hjemme":""}],"steps":["..."],"thaw":""}],"tips":["..."]}`,{cache:false});
-    // Tror bare på «hjemme» når varen faktisk står i listen over det dere har
-    const homeOf=v=>{const k=String(v||"").trim().toLowerCase(),h=k&&stockList().find(s=>s.name.trim().toLowerCase()===k||stockText(s).toLowerCase()===k);return h?stockText(h):""};
-    let dinners=arr(out?.dinners).filter((d,i,l)=>d?.name&&S.days[d.day]&&l.findIndex(x=>+x?.day===+d.day)===i).map(d=>({...d,name:String(d.name),day:+d.day,ingredients:arr(d.ingredients).filter(x=>x?.name).map(x=>({name:String(x.name),amount:String(x.amount??""),search:String(x.search||x.name),home:homeOf(x.hjemme)})),steps:arr(d.steps).map(String)})).filter(d=>d.ingredients.length);
-    if(!dinners.length)throw{code:"invalid_json"};
+- Tidligere tilbakemeldinger på varer: ${JSON.stringify(said)}. Følg kommentarene når du velger ingredienser og mengder. Bytt en vare bare når en kommentar ber om det, og bytt aldri selve retten.`:""}
+Svar bare med JSON: {"dinners":[{"day":0,"name":"Taco","minutes":30,"ingredients":[{"name":"kjøttdeig","amount":"600 g","search":"kjøttdeig","fra":"kjøttdeig","hjemme":""}],"steps":["..."],"thaw":""}],"tips":["..."]}${extra}`;
+    const out=await ask.json(order(days),{cache:false});
+    const chosen=days.filter(([,id])=>id!=="overrask"),answer=(o,i,d)=>{const l=arr(o?.dinners).filter(x=>x?.name);return(d&&l.find(x=>+x.day===i&&words(x.name)===words(d.name)))||(d&&l.find(x=>words(x.name)===words(d.name)))||l.find(x=>+x.day===i)};
+    if(!arr(out?.dinners).length)throw{code:"invalid_json"};
+    let kept=chosen.map(([i,id])=>keepDish(dish(id),+i,answer(out,+i,dish(id))));
+    // Laget AI-tjenesten noe annet enn det du valgte, får den én ny sjanse på de rettene
+    const again=chosen.filter((_,n)=>kept[n].wrong);
+    if(again.length){msg(2,"Retter opp "+esc(again.map(([,id])=>dish(id).name).join(", "))+" …");
+      try{const o=await ask.json(order(again,"\nForrige svar var feil, fordi rettene eller ingrediensene ble byttet ut. Svar bare for middagene over, med nøyaktig samme navn og ingredienser."),{cache:false});
+        kept=kept.map((k,n)=>{if(!k.wrong)return k;const[i,id]=chosen[n],x=keepDish(dish(id),+i,answer(o,+i,dish(id)));return x.wrong?k:x})}catch(e){console.log("Nytt forsøk feilet",e?.code)}}
+    const dinners=kept.map(k=>k.dinner),used=[];
     // Overraskelser som mangler, likner rettene i listen eller ikke er pasta på mandag, byttes med en reserverett
-    const used=[];for(const[i,id]of days)if(id==="overrask"){const d=dinners.find(x=>x.day===+i);
-      if(d&&!taken(d.name,used)&&(+i||isPasta(d)))used.push(d.name);
-      else{const b=backup(+i,used);b.ingredients.forEach(x=>x.home=atHome(x.name));used.push(b.name);dinners=[...dinners.filter(x=>x!==d),b]}}
+    for(const[i,id]of days)if(id==="overrask"){const d=arr(out.dinners).find(x=>x?.name&&+x.day===+i),ing=arr(d?.ingredients).filter(x=>x?.name).map(x=>({name:String(x.name),amount:String(x.amount??""),search:String(x.search||x.name),hjemme:x.hjemme}));
+      const ok=ing.length&&!taken(String(d.name),used)&&(+i||isPasta(d)),n=ok?{day:+i,name:String(d.name),minutes:d.minutes,steps:arr(d.steps).map(String),thaw:String(d.thaw||""),ingredients:ing}:backup(+i,used);
+      used.push(n.name);dinners.push(n)}
+    useStock(dinners);
     dinners.sort((a,b)=>a.day-b.day);
     const plan={sig:sig(),dinners,shopping:listFrom(dinners),tips:arr(out?.tips).map(String)};
-    const miss=days.filter(([d])=>!plan.dinners.some(x=>x.day===+d)).map(([d])=>DAYS[d].toLowerCase());
-    S.plan=plan;shop=null;save();msg(2,miss.length?"Obs: Listen mangler middagen for "+miss.join(", ")+". Lag den på nytt.":"")
+    const bad=dinners.filter(d=>d.bad).map(d=>d.name);
+    S.plan=plan;shop=null;save();msg(2,bad.length?esc("Oppskriften til "+bad.join(" og ")+" ble ikke riktig. Ingrediensene er hentet fra listen din, så sjekk mengdene. Lag handlelisten på nytt for å prøve igjen."):"")
   }catch(e){msg(2,aiErr(e))}})};
 
 const findProducts=()=>run(3,"Leter etter varer hos Oda …",async()=>{

@@ -39,6 +39,12 @@ Når du endrer en fil her på GitHub, oppdateres appen av seg selv.
 - Appen kan ikke se når du har betalt hos Oda. Derfor må du trykke på knappen selv.
 - Feilsøking: åpne prosjektet hos Cloudflare og se under **Logs**.
 
+## Slik regnes det dere har hjemme
+
+- Dagene går i rekkefølge, og det som brukes én dag er ikke igjen til neste. Én salat strykes derfor bare på én middag.
+- Vet ikke appen hvor mye dere har, regner den med at det er nok til én middag.
+- Salt, pepper, olje, smør, hvitløk, krydder og liknende holder til flere middager. Listen heter `LASTS` i `index.html`.
+
 ## Slik velger appen middager for deg
 
 - Mandag er pasta, og fredag er taco. Hver tredje fredag er det noe annet. Tallet `TACOFRI` i `index.html` styrer hvilken uke det er.
